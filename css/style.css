@@ -1475,6 +1475,582 @@ a {
   flex-shrink: 0;
 }
 
+/* Recommend Index Bar (0~100) on Tab 2 Stock Cards */
+.recommend-strip {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.recommend-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recommend-score-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recommend-label-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.recommend-score-val {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.recommend-score-max {
+  font-size: 10.5px;
+  color: var(--text-faint);
+  font-weight: 600;
+}
+
+.recommend-tier-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.tier-strong {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.tier-good {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tier-caution {
+  color: var(--stale-fg);
+  background: var(--stale-bg);
+}
+
+.tier-avoid {
+  color: var(--neutral);
+  background: var(--neutral-soft);
+}
+
+.recommend-support-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.recommend-bar-track {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-chip);
+  overflow: hidden;
+}
+
+.recommend-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.35s ease;
+}
+
+.fill-strong { background: linear-gradient(90deg, #F97316, var(--red)); }
+.fill-good { background: linear-gradient(90deg, #38BDF8, var(--accent)); }
+.fill-caution { background: #F59E0B; }
+.fill-avoid { background: var(--neutral); }
+
+.recommend-risk-mini {
+  font-size: 11px;
+  color: var(--stale-fg);
+  line-height: 1.35;
+}
+
+/* ==========================================================================
+   TAB 3 ADDITIONS: Stock Search Diagnosis & Watchlist Risk Alerts
+   ========================================================================== */
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-card {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: var(--shadow-card);
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-input-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 0 10px;
+  height: 38px;
+  transition: border-color 0.15s ease;
+}
+
+.search-input-wrap:focus-within {
+  border-color: var(--accent);
+}
+
+.search-icon {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.search-input::placeholder {
+  color: var(--text-faint);
+}
+
+.search-clear-btn {
+  border: none;
+  background: var(--bg-chip);
+  color: var(--text-muted);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.search-submit-btn {
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+
+.search-submit-btn:active {
+  transform: scale(0.96);
+}
+
+.search-dropdown {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: calc(100% + 4px);
+  z-index: 45;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-float);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.search-option {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.search-option:last-child {
+  border-bottom: none;
+}
+
+.search-option:hover,
+.search-option:active {
+  background: var(--bg-subtle);
+}
+
+.search-opt-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.search-opt-name {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.search-opt-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Diagnosis Result Card */
+.diagnosis-result {
+  margin-top: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.diag-loading {
+  padding: 18px 8px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.diag-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.diag-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.diag-name {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.diag-close-btn {
+  border: none;
+  background: var(--bg-chip);
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.diag-score-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 11px;
+}
+
+.diag-score-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.diag-score-num {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.diag-verdict {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.diag-kline-row {
+  display: grid;
+  grid-template-columns: 1fr 96px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 11px;
+}
+
+.diag-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 11px;
+}
+
+.diag-metric {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+  padding: 7px 8px;
+}
+
+.diag-metric-label {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.diag-metric-val {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.diag-points {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.diag-point {
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 6px 9px;
+  border-radius: 8px;
+}
+
+.diag-point.pos {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.diag-point.warn {
+  background: var(--stale-bg);
+  color: var(--stale-fg);
+}
+
+.diag-point.danger {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.diag-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.diag-btn-primary,
+.diag-btn-outline {
+  height: 36px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.diag-btn-primary {
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.diag-btn-primary.is-saved {
+  background: var(--bg-chip);
+  color: var(--text-secondary);
+}
+
+.diag-btn-outline {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+/* Watchlist Risk Summary Banner */
+.risk-summary-banner {
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.risk-summary-banner.risk-high {
+  background: var(--red-soft);
+  border: 1px solid rgba(223, 27, 65, 0.32);
+  color: var(--red);
+}
+
+.risk-summary-banner.risk-medium {
+  background: var(--stale-bg);
+  border: 1px solid var(--stale-border);
+  color: var(--stale-fg);
+}
+
+.risk-summary-banner.risk-safe {
+  background: var(--fresh-bg);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--fresh-fg);
+}
+
+/* Upgraded Watchlist Card with Risk Alert Drawer */
+.watch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 11px 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.watch-card.watch-risk-high {
+  border-color: rgba(223, 27, 65, 0.42);
+}
+
+.watch-card.watch-risk-medium {
+  border-color: var(--stale-border);
+}
+
+.watch-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.watch-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border-hairline);
+  font-size: 11.5px;
+}
+
+.watch-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.risk-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.risk-badge.risk-high {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.risk-badge.risk-medium {
+  background: var(--stale-bg);
+  color: var(--stale-fg);
+}
+
+.risk-badge.risk-low {
+  background: var(--fresh-bg);
+  color: var(--fresh-fg);
+}
+
+.watch-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.watch-mini-btn {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.watch-alert-box {
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.watch-alert-box.risk-high {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.watch-alert-box.risk-medium {
+  background: var(--stale-bg);
+  color: var(--stale-fg);
+}
+
+.watch-alert-title {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.watch-alert-advice {
+  opacity: 0.9;
+}
+
 /* Empty State */
 .empty-state {
   background: var(--bg-card);
@@ -1516,19 +2092,7 @@ a {
 .watchlist-container {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.watch-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: 14px;
-  padding: 11px 12px;
-  box-shadow: var(--shadow-card);
+  gap: 9px;
 }
 
 .watch-link {

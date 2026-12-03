@@ -232,7 +232,7 @@
                 <path d="M3 6h18M6 12h12M10 18h4"/>
               </svg>
               <select id="sort-select" class="sort-select" aria-label="股票排序方式">
-                <option value="default">策略推荐序</option>
+                <option value="default">推荐指数从高到低</option>
                 <option value="lot_asc">一手价从低到高</option>
                 <option value="week_desc">近5日涨幅优先</option>
               </select>
@@ -265,19 +265,60 @@
 
       <!-- TAB 3: 自选与复盘 -->
       <section class="tab-panel" id="panel-review" data-tab="review" aria-label="自选与复盘">
-        <!-- Upper: Local Watchlist -->
-        <section class="review-block">
+        <!-- Section A: Stock Search & AI Quant Diagnosis -->
+        <section class="review-block" id="diagnosis-section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">个股智能诊断</h2>
+              <p class="section-subtitle">输入任意A股代码或名称，量化评估 0~100 推荐指数与买点风险</p>
+            </div>
+          </div>
+
+          <div class="search-card">
+            <form class="search-form" id="stock-search-form" autocomplete="off">
+              <div class="search-input-wrap">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input
+                  type="text"
+                  id="stock-search-input"
+                  class="search-input"
+                  placeholder="输入代码或简称，如 600519 / 贵州茅台"
+                  aria-label="搜索股票代码或名称"
+                >
+                <button type="button" class="search-clear-btn hidden" id="stock-search-clear" aria-label="清空搜索">×</button>
+              </div>
+              <button type="submit" class="search-submit-btn" id="stock-search-submit">诊断</button>
+            </form>
+            <div class="search-dropdown hidden" id="search-dropdown" role="listbox" aria-label="股票搜索建议"></div>
+          </div>
+
+          <!-- Dynamic Diagnosis Report Card -->
+          <div class="diagnosis-result hidden" id="diagnosis-result"></div>
+        </section>
+
+        <!-- Section B: Local Watchlist + Downside Risk Alerts -->
+        <section class="review-block review-block-gap" id="watchlist-section">
           <div class="section-header">
             <div class="section-title-wrap">
-              <h2 class="section-title">我的自选关注</h2>
+              <h2 class="section-title">我的自选与风控预警</h2>
               <span class="count-chip tabular" id="watchlist-count-chip">0</span>
             </div>
-            <button type="button" class="text-btn danger hidden" id="clear-watchlist-btn">清空自选</button>
+            <div class="section-actions">
+              <button type="button" class="text-btn hidden" id="refresh-risk-btn">扫描预警</button>
+              <button type="button" class="text-btn danger hidden" id="clear-watchlist-btn">清空自选</button>
+            </div>
           </div>
+
+          <!-- Watchlist Risk Alert Summary Banner -->
+          <div class="risk-summary-banner hidden" id="watchlist-risk-banner" role="status"></div>
+
           <div class="watchlist-container" id="watchlist-container"></div>
         </section>
 
-        <!-- Lower: 5-Day Historical Backtest -->
+        <!-- Section C: 5-Day Historical Backtest -->
         <section class="review-block review-block-gap">
           <div class="section-header">
             <div>

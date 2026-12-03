@@ -1,6 +1,13 @@
 /**
  * 早盘短线看板 · Native ES6 Frontend Controller
- * Zero build dependencies · Mobile-First · GitHub Pages Ready
+ * Features:
+ *  - Beijing-time freshness verification
+ *  - 8 Core Indices (strict CN red-up vs US green-up)
+ *  - Market Sentiment Gauge & Action Advice
+ *  - Pure Main-Board 3-Strategy Screener with 0~100 Recommend Index & SVG Sparklines
+ *  - Any-Stock Search & Quant Diagnosis (market_index.json + live Tencent JSONP K-line)
+ *  - Watchlist Multi-Factor Downside Risk Warning System
+ *  - 5-Day Historical Backtest Review
  */
 (function () {
   'use strict';
@@ -16,6 +23,8 @@
     volume_breakout: '放量启动',
     mainline_momentum: '主线动量',
   };
+
+  const MAIN_BOARD_PREFIXES = ['600', '601', '603', '605', '000', '001', '002', '003'];
 
   const PRICE_BUCKETS = [
     { key: 'under10', label: '10元以下', groupTitle: '10元以下（一手 ≤ ¥1000）', match: (p) => p <= 10 },
@@ -34,10 +43,16 @@
     historyStrategyFilter: 'all',
     latestData: null,
     historyData: null,
+    marketList: [],
+    marketByCode: {},
     favorites: {},
     stockIndexByCode: {},
+    liveDataCache: {},     // { [code]: { klineBars, quote, fetchedAt, source } }
+    scanningWatchlist: false,
+    currentDiagCode: null,
     usedFileFallback: false,
     toastTimer: null,
+    jsonpSeq: 0,
   };
 
   // -------------------------------------------------------------------------
@@ -53,6 +68,32 @@
       .replace(/'/g, '&#39;');
   }
 
+  function clamp(val, lo, hi) {
+    return Math.max(lo, Math.min(hi, val));
+  }
+
+  function isMainBoardCode(code) {
+    const c = String(code || '').trim().padStart(6, '0');
+    return /^\d{6}$/.test(c) && MAIN_BOARD_PREFIXES.some((p) => c.startsWith(p));
+  }
+
+  function getBoardLabel(code) {
+    const c = String(code || '').trim().padStart(6, '0');
+    if (/^(600|601|603|605)/.test(c)) return '沪市主板';
+    if (/^(000|001|002|003)/.test(c)) return '深市主板';
+    if (/^(300|301)/.test(c)) return '创业板';
+    if (c.startsWith('688')) return '科创板';
+    if (/^(4|8|92)/.test(c)) return '北交所';
+    return 'A股';
+  }
+
+  function codeToTxSymbol(code) {
+    const c = String(code || '').trim().padStart(6, '0');
+    if (c.startsWith('6') || c.startsWith('9')) return `sh${c}`;
+    if (c.startsWith('4') || c.startsWith('8')) return `bj${c}`;
+    return `sz${c}`;
+  }
+
   function getBeijingTodayStr() {
     try {
       const parts = new Intl.DateTimeFormat('en-CA', {
@@ -65,9 +106,7 @@
       const m = parts.find((p) => p.type === 'month')?.value;
       const d = parts.find((p) => p.type === 'day')?.value;
       if (y && m && d) return `${y}-${m}-${d}`;
-    } catch (_) {
-      // Fallback to UTC+8 arithmetic
-    }
+    } catch (_) {}
     const bj = new Date(Date.now() + 8 * 3600 * 1000);
     const y = bj.getUTCFullYear();
     const m = String(bj.getUTCMonth() + 1).padStart(2, '0');
@@ -77,7 +116,6 @@
 
   function formatShortDateTime(updatedAt) {
     if (!updatedAt) return '--';
-    // Convert "YYYY-MM-DD HH:MM" -> "MM-DD HH:MM"
     const match = String(updatedAt).match(/^\d{4}-(\d{2}-\d{2}\s+\d{2}:\d{2})/);
     return match ? match[1] : String(updatedAt);
   }
@@ -111,10 +149,6 @@
     return `${Math.round(n).toLocaleString('zh-CN')}亿`;
   }
 
-  /**
-   * Strictly enforces CN/HK red-up green-down vs US green-up red-down.
-   * Returns 'red' | 'green' | 'neutral'.
-   */
   function getDirectionColor(value, colorRule = 'cn_red_up') {
     const n = Number(value);
     if (!Number.isFinite(n) || n === 0) return 'neutral';
@@ -135,6 +169,14 @@
     return `https://wap.eastmoney.com/quote/stock/${market}.${c}.html`;
   }
 
+  function getRecommendTierMeta(score) {
+    const s = Number(score) || 0;
+    if (s >= 80) return { label: '强烈关注', pillCls: 'tier-strong', fillCls: 'fill-strong', numCls: 'color-red' };
+    if (s >= 68) return { label: '值得关注', pillCls: 'tier-good', fillCls: 'fill-good', numCls: '' };
+    if (s >= 55) return { label: '谨慎观察', pillCls: 'tier-caution', fillCls: 'fill-caution', numCls: '' };
+    return { label: '暂不建议', pillCls: 'tier-avoid', fillCls: 'fill-avoid', numCls: 'color-neutral' };
+  }
+
   function showToast(msg) {
     const el = document.getElementById('toast');
     if (!el) return;
@@ -147,7 +189,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Theme Switching (Light / Dark)
+  // Theme Switching
   // -------------------------------------------------------------------------
 
   function applyTheme(theme, persist = false) {
@@ -173,7 +215,6 @@
         showToast(next === 'dark' ? '已切换至暗黑模式' : '已切换至亮色模式');
       });
     }
-
     if (window.matchMedia) {
       const mq = window.matchMedia('(prefers-color-scheme: dark)');
       const onChange = (e) => {
@@ -210,31 +251,33 @@
   }
 
   function isFavorite(code) {
-    return Boolean(state.favorites[String(code)]);
+    return Boolean(state.favorites[String(code).padStart(6, '0')]);
   }
 
   function toggleFavorite(stock) {
-    const code = String(stock.code);
+    const code = String(stock.code).padStart(6, '0');
     if (state.favorites[code]) {
       delete state.favorites[code];
       saveFavorites();
       showToast(`已取消收藏 ${stock.name}`);
       return false;
     }
+    const price = Number(stock.price) || 0;
     state.favorites[code] = {
       code,
-      name: stock.name,
-      board: stock.board || (code.startsWith('6') ? '沪市主板' : '深市主板'),
-      industry: stock.industry || '沪深主板',
+      name: stock.name || code,
+      board: stock.board || getBoardLabel(code),
+      industry: stock.industry || getBoardLabel(code),
       eastmoney_market: stock.eastmoney_market ?? (code.startsWith('6') ? 1 : 0),
-      price: stock.price,
-      lot_price: stock.lot_price || Math.round(Number(stock.price || 0) * 100),
-      change_pct: stock.change_pct,
-      week_change_pct: stock.week_change_pct,
+      price,
+      saved_price: price,
+      lot_price: stock.lot_price || Math.round(price * 100),
+      change_pct: Number(stock.change_pct) || 0,
+      week_change_pct: Number(stock.week_change_pct) || 0,
       saved_at: getBeijingTodayStr(),
     };
     saveFavorites();
-    showToast(`已收藏 ${stock.name}`);
+    showToast(`已加入自选并开启风控监控：${stock.name || code}`);
     return true;
   }
 
@@ -243,6 +286,7 @@
     const navBadge = document.getElementById('nav-watchlist-badge');
     const chip = document.getElementById('watchlist-count-chip');
     const clearBtn = document.getElementById('clear-watchlist-btn');
+    const refreshBtn = document.getElementById('refresh-risk-btn');
 
     if (navBadge) {
       navBadge.textContent = String(count);
@@ -250,6 +294,540 @@
     }
     if (chip) chip.textContent = String(count);
     if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
+    if (refreshBtn) refreshBtn.classList.toggle('hidden', count === 0);
+  }
+
+  // -------------------------------------------------------------------------
+  // Browser-Side Live Stock Data Fetcher (Tencent JSONP, Zero CORS Issues)
+  // -------------------------------------------------------------------------
+
+  function loadScriptTag(url, charset, timeoutMs = 4500) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      let finished = false;
+      const cleanup = () => {
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        reject(new Error('timeout'));
+      }, timeoutMs);
+
+      script.async = true;
+      if (charset) script.charset = charset;
+      script.src = url;
+      script.onload = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve();
+      };
+      script.onerror = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        cleanup();
+        reject(new Error('script_error'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  async function fetchTencentQuoteJSONP(code) {
+    const txSym = codeToTxSymbol(code);
+    const varKey = `v_${txSym}`;
+    const url = `https://qt.gtimg.cn/q=${txSym}&_t=${Date.now()}`;
+    await loadScriptTag(url, 'gbk', 4200);
+    const raw = window[varKey];
+    if (typeof raw !== 'string' || !raw.includes('~')) {
+      throw new Error('empty_quote');
+    }
+    const p = raw.split('~');
+    if (p.length < 49) throw new Error('short_quote');
+    const price = Number(p[3]);
+    if (!Number.isFinite(price) || price <= 0) throw new Error('invalid_price');
+    const amtWan = Number(p[37]) || 0;
+    return {
+      code: String(p[2] || code).padStart(6, '0'),
+      name: String(p[1] || '').trim(),
+      price,
+      prev_close: Number(p[4]) || price,
+      open: Number(p[5]) || price,
+      high: Number(p[33]) || price,
+      low: Number(p[34]) || price,
+      change_pct: Number(p[32]) || 0,
+      amount_yi: Number((amtWan / 1e4).toFixed(2)),
+      turnover_rate: Number(p[38]) || 0,
+      pe_ttm: Number(p[39]) || 0,
+      market_cap_yi: Number(p[45]) || 0,
+      zt_price: Number(p[47]) || 0,
+      dt_price: Number(p[48]) || 0,
+      volume_ratio: p.length > 49 ? Number(p[49]) || 0 : 0,
+      pe_dynamic: p.length > 52 ? Number(p[52]) || 0 : 0,
+    };
+  }
+
+  async function fetchTencentKlineJSONP(code, count = 65) {
+    const txSym = codeToTxSymbol(code);
+    const varName = `_tx_kl_${++state.jsonpSeq}_${Date.now()}`;
+    const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?_var=${varName}&param=${txSym},day,,,${count},qfq`;
+    try {
+      await loadScriptTag(url, 'utf-8', 4800);
+      const payload = window[varName];
+      const node = payload?.data?.[txSym];
+      const rawBars = node?.qfqday || node?.day || [];
+      if (!Array.isArray(rawBars) || rawBars.length < 5) {
+        throw new Error('empty_kline');
+      }
+      return rawBars
+        .filter((b) => Array.isArray(b) && b.length >= 6)
+        .map((b) => ({
+          date: String(b[0]).slice(0, 10),
+          open: Number(b[1]),
+          close: Number(b[2]),
+          high: Number(b[3]),
+          low: Number(b[4]),
+          volume: Number(b[5]) || 0,
+        }))
+        .filter((b) => Number.isFinite(b.close) && b.close > 0);
+    } finally {
+      try {
+        delete window[varName];
+      } catch (_) {
+        window[varName] = undefined;
+      }
+    }
+  }
+
+  async function getLiveStockBundle(code, forceRefresh = false) {
+    const c = String(code).trim().padStart(6, '0');
+    const cached = state.liveDataCache[c];
+    if (!forceRefresh && cached && Date.now() - cached.fetchedAt < 5 * 60 * 1000) {
+      return cached;
+    }
+
+    const [quoteRes, klineRes] = await Promise.allSettled([
+      fetchTencentQuoteJSONP(c),
+      fetchTencentKlineJSONP(c, 65),
+    ]);
+
+    const quote = quoteRes.status === 'fulfilled' ? quoteRes.value : null;
+    const klineBars = klineRes.status === 'fulfilled' ? klineRes.value : null;
+
+    const bundle = {
+      code: c,
+      quote,
+      klineBars,
+      hasLive: Boolean(quote || klineBars),
+      fetchedAt: Date.now(),
+    };
+    if (bundle.hasLive) {
+      state.liveDataCache[c] = bundle;
+    }
+    return bundle;
+  }
+
+  // -------------------------------------------------------------------------
+  // Unified 0~100 Recommendation Index & 7-Factor Downside Risk Warning Engine
+  // -------------------------------------------------------------------------
+
+  function meanOf(arr) {
+    if (!arr || arr.length === 0) return 0;
+    return arr.reduce((a, b) => a + b, 0) / arr.length;
+  }
+
+  /**
+   * Analyze any stock using best available data:
+   *   liveBundle (Tencent 65d K-line + live quote) > latest.json Top30 > market_index.json > saved snapshot.
+   * Returns complete diagnosis: 0~100 recommend_score, verdict, risk_level, risk_triggers, positives, support levels.
+   */
+  function evaluateStock(code, options = {}) {
+    const c = String(code).trim().padStart(6, '0');
+    const live = options.liveBundle || state.liveDataCache[c] || null;
+    const inLatest = state.stockIndexByCode[c] || null;
+    const inMarket = state.marketByCode[c] || null;
+    const saved = options.savedEntry || state.favorites[c] || null;
+    const sentimentScore = Number(state.latestData?.sentiment?.score ?? 60);
+
+    const quote = live?.quote || null;
+    const bars = Array.isArray(live?.klineBars) && live.klineBars.length >= 10 ? live.klineBars : null;
+
+    const name =
+      (quote && quote.name) ||
+      (inLatest && inLatest.name) ||
+      (inMarket && inMarket.name) ||
+      (saved && saved.name) ||
+      c;
+
+    const price =
+      (quote && quote.price) ||
+      (bars && bars[bars.length - 1].close) ||
+      (inLatest && Number(inLatest.price)) ||
+      (inMarket && Number(inMarket.price)) ||
+      (saved && Number(saved.price)) ||
+      0;
+
+    const changePct =
+      quote != null
+        ? quote.change_pct
+        : inLatest != null
+          ? Number(inLatest.change_pct)
+          : inMarket != null
+            ? Number(inMarket.chg)
+            : saved != null
+              ? Number(saved.change_pct)
+              : 0;
+
+    const turnover =
+      quote != null
+        ? quote.turnover_rate
+        : inLatest != null
+          ? Number(inLatest.turnover_rate)
+          : inMarket != null
+            ? Number(inMarket.turn)
+            : 0;
+
+    const amountYi =
+      quote != null
+        ? quote.amount_yi
+        : inLatest != null
+          ? Number(inLatest.amount_yi)
+          : inMarket != null
+            ? Number(inMarket.amt_yi)
+            : 0;
+
+    const peTtm =
+      quote != null
+        ? quote.pe_ttm
+        : inLatest != null && inLatest.pe_ttm
+          ? Number(inLatest.pe_ttm)
+          : inMarket != null
+            ? Number(inMarket.pe)
+            : 0;
+
+    const peDynamic = quote != null ? quote.pe_dynamic : peTtm;
+    const marketCapYi =
+      quote != null
+        ? quote.market_cap_yi
+        : inLatest != null
+          ? Number(inLatest.market_cap_yi)
+          : inMarket != null
+            ? Number(inMarket.mv_yi)
+            : 0;
+
+    const board = (inLatest && inLatest.board) || getBoardLabel(c);
+    const industry = (inLatest && inLatest.industry) || board;
+    const isMB = isMainBoardCode(c);
+    const isST = /ST|退|PT/i.test(name);
+
+    // Technical calculations from 65-day K-line (or fallback from latest.json sparkline)
+    let ma5 = null;
+    let ma10 = null;
+    let ma20 = null;
+    let ma60 = null;
+    let ma20Up = null;
+    let weekChg = inLatest != null ? Number(inLatest.week_change_pct) : null;
+    let chg20d = null;
+    let bias20 = inLatest?.bias20_pct != null ? Number(inLatest.bias20_pct) : null;
+    let volRatio = quote?.volume_ratio || (inLatest ? Number(inLatest.volume_ratio) : null);
+    let consecDown = 0;
+    let upperShadowRatio = 0;
+    let sparkline = inLatest?.sparkline || [];
+
+    if (bars && bars.length >= 10) {
+      const closes = bars.map((b) => b.close);
+      const vols = bars.map((b) => b.volume);
+      const n = closes.length;
+      const lastBar = bars[n - 1];
+      sparkline = closes.slice(-10).map((v) => Number(v.toFixed(2)));
+
+      ma5 = meanOf(closes.slice(-5));
+      ma10 = meanOf(closes.slice(-10));
+      if (n >= 20) {
+        ma20 = meanOf(closes.slice(-20));
+        bias20 = ma20 > 0 ? ((price - ma20) / ma20) * 100 : 0;
+      }
+      if (n >= 25) {
+        const ma20Prev5 = meanOf(closes.slice(-25, -5));
+        ma20Up = ma20 >= ma20Prev5;
+      }
+      if (n >= 60) {
+        ma60 = meanOf(closes.slice(-60));
+      }
+      if (n >= 6) {
+        weekChg = ((price - closes[n - 6]) / closes[n - 6]) * 100;
+      }
+      if (n >= 21) {
+        chg20d = ((price - closes[n - 21]) / closes[n - 21]) * 100;
+      }
+      if (n >= 20) {
+        const v5 = meanOf(vols.slice(-5));
+        const v20 = meanOf(vols.slice(-20));
+        if (v20 > 0 && (!volRatio || volRatio <= 0)) {
+          volRatio = v5 / v20;
+        }
+      }
+      for (let i = n - 1; i >= Math.max(1, n - 5); i--) {
+        if (closes[i] < closes[i - 1]) consecDown += 1;
+        else break;
+      }
+      const barRange = lastBar.high - lastBar.low;
+      if (barRange > 0) {
+        const bodyTop = Math.max(lastBar.open, lastBar.close);
+        upperShadowRatio = (lastBar.high - bodyTop) / barRange;
+      }
+    } else if (inLatest) {
+      ma10 = Number(inLatest.ma10) || (sparkline.length ? meanOf(sparkline) : null);
+      ma20 = Number(inLatest.ma20) || null;
+      ma20Up = true;
+    }
+
+    // ------------------------------------------------------------------
+    // Compute 0~100 Recommendation Index + Positives + Downside Risk Triggers
+    // ------------------------------------------------------------------
+    const positives = [];
+    const riskTriggers = [];
+    let riskPoints = 0;
+
+    // Calibrated baseline so live 65-day K-line scores align cleanly with Tab 2 (0~100)
+    let score = 38;
+
+    // 1. Trend Structure (-22 ~ +28)
+    if (ma20 != null) {
+      if (price >= ma20) {
+        score += 12;
+        if (ma20Up) {
+          score += 8;
+          positives.push(`站稳20日均线（¥${ma20.toFixed(2)}）且均线向上，中期趋势偏多`);
+        } else {
+          score += 3;
+          positives.push(`位于20日均线（¥${ma20.toFixed(2)}）上方运行`);
+        }
+      } else {
+        score -= 14;
+        if (ma20Up === false) {
+          score -= 8;
+          riskPoints += 42;
+          riskTriggers.push(`已跌破20日生命线（¥${ma20.toFixed(2)}）且均线拐头向下，趋势走弱谨防惯性下杀`);
+        } else {
+          riskPoints += 28;
+          riskTriggers.push(`处于20日均线（¥${ma20.toFixed(2)}）下方，上方存在均线压制`);
+        }
+      }
+    }
+
+    if (ma10 != null) {
+      if (price >= ma10 * 0.995) {
+        score += 6;
+        if (ma5 != null && ma5 >= ma10) {
+          score += 3;
+        }
+      } else {
+        score -= 6;
+        riskPoints += 20;
+        riskTriggers.push(`跌破10日短线防守线（¥${ma10.toFixed(2)}），短线节奏偏弱`);
+      }
+    }
+
+    if (ma60 != null) {
+      if (price > ma60) score += 3;
+      else score -= 3;
+    }
+
+    // 2. Position & Overbought Control (BIAS20 & 5d surge)
+    if (bias20 != null) {
+      if (bias20 >= 0 && bias20 <= 8.5) {
+        score += 10;
+        positives.push(`20日乖离率适中（+${bias20.toFixed(1)}%），性价比相对健康`);
+      } else if (bias20 > 8.5 && bias20 <= 14.5) {
+        score += 4;
+      } else if (bias20 > 14.5) {
+        score -= 12;
+        riskPoints += 30;
+        riskTriggers.push(`偏离20日线高达 +${bias20.toFixed(1)}%，短线严重超买，回调风险显著放大`);
+      }
+    }
+
+    if (weekChg != null) {
+      if (weekChg > 20) {
+        score -= 9;
+        riskPoints += 25;
+        riskTriggers.push(`近5日累计大涨 +${weekChg.toFixed(1)}%，短期获利盘丰厚易引发急跌回吐`);
+      } else if (weekChg >= 1 && weekChg <= 12) {
+        score += 5;
+      } else if (weekChg <= -8) {
+        score -= 8;
+        riskPoints += 28;
+        riskTriggers.push(`近5日累计下跌 ${weekChg.toFixed(1)}%，弱势阴跌格局未止`);
+      }
+    }
+
+    // 3. Volume-Price & Distribution Detection
+    if (turnover >= 2.0 && turnover <= 12.0) {
+      score += 6;
+      positives.push(`换手率健康（${turnover.toFixed(2)}%），资金活跃且筹码稳定`);
+    } else if (turnover > 18.0) {
+      if (changePct < 0 || upperShadowRatio > 0.45) {
+        score -= 15;
+        riskPoints += 42;
+        riskTriggers.push(`高换手 ${turnover.toFixed(1)}% 伴随收阴/长上影，疑似主力高位派发，警惕大跌`);
+      } else {
+        score -= 7;
+        riskPoints += 22;
+        riskTriggers.push(`换手率偏高（${turnover.toFixed(1)}%），筹码分歧加剧，次日波动易放大`);
+      }
+    } else if (turnover > 0 && turnover < 0.6 && marketCapYi < 500) {
+      score -= 4;
+    }
+
+    if (changePct <= -4.5) {
+      score -= 12;
+      riskPoints += 38;
+      riskTriggers.push(`单日大跌 ${changePct.toFixed(2)}%，空头宣泄明显，谨防惯性低开下探`);
+    } else if (changePct >= 9.6) {
+      score -= 8;
+      riskPoints += 16;
+      riskTriggers.push(`当日触及涨停（+${changePct.toFixed(2)}%），短线买点受限且次日易分化`);
+    }
+
+    if (consecDown >= 3) {
+      score -= 8;
+      riskPoints += 26;
+      riskTriggers.push(`已连续 ${consecDown} 个交易日收跌，重心持续下移，切忌盲目抄底`);
+    }
+
+    // 4. Fundamentals, Liquidity & Guardrails
+    if (isST) {
+      score -= 30;
+      riskPoints += 55;
+      riskTriggers.push('ST / 退市风险警示股，存在极端连续跌停风险，严禁短线博弈');
+    }
+    if ((peTtm !== 0 && peTtm < 0) || (peDynamic !== 0 && peDynamic < 0)) {
+      score -= 14;
+      riskPoints += 24;
+      riskTriggers.push('最新业绩处于亏损状态（市盈率为负），缺乏基本面安全垫');
+    } else if (peTtm > 0 && peTtm <= 60) {
+      score += 5;
+      positives.push(`动态盈利为正（PE ${peTtm.toFixed(1)}），基本面无明显业绩雷`);
+    }
+    if (amountYi > 0 && amountYi < 0.8) {
+      score -= 10;
+      riskPoints += 18;
+      riskTriggers.push(`日成交额仅 ${amountYi.toFixed(2)} 亿，流动性偏低易出现冲击滑点`);
+    } else if (amountYi >= 3.0) {
+      score += 4;
+    }
+    if (price > 0 && price < 3.0) {
+      score -= 10;
+      riskPoints += 20;
+      riskTriggers.push(`低价股（¥${price.toFixed(2)}），需防范面值退市及情绪踩踏风险`);
+    }
+    if (!isMB) {
+      riskTriggers.push(`属于${board}（非沪深主板），涨跌幅20%/30%波动更大且需确认账户权限`);
+    }
+
+    // 5. Watchlist Drawdown Alert (compared to price when user bookmarked it!)
+    let savedDrawdownPct = null;
+    const savedPrice = saved ? Number(saved.saved_price || saved.price) : 0;
+    if (savedPrice > 0 && price > 0) {
+      savedDrawdownPct = ((price - savedPrice) / savedPrice) * 100;
+      if (savedDrawdownPct <= -8.0) {
+        riskPoints += 45;
+        riskTriggers.unshift(`较收藏价（¥${savedPrice.toFixed(2)}）已回撤 ${savedDrawdownPct.toFixed(2)}%，触及硬止损警戒区！`);
+      } else if (savedDrawdownPct <= -5.0) {
+        riskPoints += 25;
+        riskTriggers.unshift(`较收藏价（¥${savedPrice.toFixed(2)}）已回撤 ${savedDrawdownPct.toFixed(2)}%，接近短线风控止损线`);
+      }
+    }
+
+    // 6. Market Sentiment Alignment
+    if (sentimentScore < 35) {
+      score -= 8;
+      if (riskPoints >= 20) {
+        riskPoints += 15;
+        riskTriggers.push(`大盘情绪仅 ${sentimentScore} 分偏冷，个股补跌风险进一步放大`);
+      }
+    } else if (sentimentScore >= 60) {
+      score += 4;
+    }
+
+    // Bonus if stock is selected in today's strategies
+    if (inLatest && !isST) {
+      positives.unshift(`已入选今日量化短线池（推荐指数 ${inLatest.recommend_score ?? '--'}）`);
+      if (!bars && inLatest.recommend_score != null) {
+        score = Number(inLatest.recommend_score);
+      }
+    }
+
+    const finalScore = Math.round(clamp(score, 10, 96));
+    const tier = getRecommendTierMeta(finalScore);
+    const riskLevel = riskPoints >= 45 ? 'high' : riskPoints >= 20 ? 'medium' : 'low';
+
+    let verdict = '';
+    if (isST) {
+      verdict = '存在退市或风险警示，明确不建议买入。';
+    } else if (finalScore >= 80 && riskLevel === 'low') {
+      verdict = '量价与均线形态俱佳，短线性价比高，可结合大盘仓位重点关注。';
+    } else if (finalScore >= 68 && riskLevel !== 'high') {
+      verdict = '整体趋势偏强，可纳入观察或轻仓分批试错，注意严守下方防守位。';
+    } else if (finalScore >= 55) {
+      verdict = '多空存在分歧或短线位置一般，建议观望等待回踩企稳信号，忌盲目追高。';
+    } else {
+      verdict = '技术走势偏弱或存在明显回调/破位风险，当前不建议买入。';
+    }
+
+    let riskAdvice = '';
+    if (riskLevel === 'high') {
+      riskAdvice = '高跌预警：已触发破位、高位放量派发或止损信号，后续惯性下探概率较高，建议严控仓位或果断止损离场。';
+    } else if (riskLevel === 'medium') {
+      riskAdvice = ma10
+        ? `中度风险：短线出现超买或回踩信号，忌盲目加仓；若跌破防守位 ¥${ma10.toFixed(2)} 建议及时减仓。`
+        : '中度风险：波动或回调压力上升，注意控制仓位并设好止损线。';
+    } else {
+      riskAdvice = ma10
+        ? `趋势暂稳：未见明显破位或派发迹象，短线参考防守位 ¥${ma10.toFixed(2)}。`
+        : '趋势暂稳：当前未触发明显大跌预警信号。';
+    }
+
+    return {
+      code: c,
+      name,
+      board,
+      industry,
+      is_main_board: isMB,
+      eastmoney_market: c.startsWith('6') ? 1 : 0,
+      price,
+      lot_price: Math.round(price * 100),
+      change_pct: changePct,
+      week_change_pct: weekChg,
+      chg_20d: chg20d,
+      turnover_rate: turnover,
+      amount_yi: amountYi,
+      pe_ttm: peTtm,
+      market_cap_yi: marketCapYi,
+      ma5,
+      ma10,
+      ma20,
+      ma60,
+      bias20_pct: bias20,
+      volume_ratio: volRatio,
+      sparkline,
+      recommend_score: finalScore,
+      recommend_label: tier.label,
+      tier,
+      verdict,
+      positives: positives.slice(0, 3),
+      risk_level: riskLevel,
+      risk_points: riskPoints,
+      risk_triggers: riskTriggers.slice(0, 4),
+      risk_advice: riskAdvice,
+      saved_price: savedPrice || null,
+      saved_drawdown_pct: savedDrawdownPct,
+      data_mode: bars ? '实时65日K线深度诊断' : inLatest ? '今日量化池快照诊断' : '收盘快照基础诊断',
+    };
   }
 
   // -------------------------------------------------------------------------
@@ -278,15 +856,12 @@
       return [Number(x.toFixed(1)), Number(y.toFixed(1))];
     });
 
-    const linePath = coords
-      .map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`)
-      .join(' ');
+    const linePath = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
     const areaPath = `${linePath} L${coords[coords.length - 1][0]},${h - 1} L${coords[0][0]},${h - 1} Z`;
 
     const firstY = coords[0][1];
     const last = coords[coords.length - 1];
     const isUp = arr[arr.length - 1] >= arr[0];
-    // A-share convention: Red Up, Green Down
     const strokeVar = isUp ? 'var(--red)' : 'var(--green)';
     const gradId = `spk-${uniqueId}`;
 
@@ -307,7 +882,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Rendering: Freshness Check (Header Pill + Tab 1 Banner)
+  // Rendering: Freshness, Sentiment, 8 Core Indices (Tab 1)
   // -------------------------------------------------------------------------
 
   function renderFreshness(latest) {
@@ -320,7 +895,6 @@
     const isFresh = updateDate === todayBJ;
     const shortTime = formatShortDateTime(updatedAt);
 
-    // Header pill
     const headerPill = document.getElementById('header-freshness-pill');
     if (headerPill) {
       headerPill.classList.toggle('is-fresh', isFresh);
@@ -331,7 +905,6 @@
       }
     }
 
-    // Tab 1 freshness banner
     const banner = document.getElementById('freshness-banner');
     const label = document.getElementById('freshness-label');
     const tradeEl = document.getElementById('freshness-trade-date');
@@ -343,13 +916,9 @@
       banner.classList.toggle('is-stale', !isFresh);
     }
     if (label) {
-      label.textContent = isFresh
-        ? '今日已更新'
-        : `非今日数据（上次更新：${shortTime}）`;
+      label.textContent = isFresh ? '今日已更新' : `非今日数据（上次更新：${shortTime}）`;
     }
-    if (tradeEl) {
-      tradeEl.textContent = `A股交易日 ${tradeDate}`;
-    }
+    if (tradeEl) tradeEl.textContent = `A股交易日 ${tradeDate}`;
     if (metaEl) {
       const statusBadge =
         status === 'partial'
@@ -369,16 +938,10 @@
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Rendering: Tab 1 Market Sentiment & Action Advice
-  // -------------------------------------------------------------------------
-
   function renderSentiment(sentiment) {
     if (!sentiment) return;
-
     const score = Math.max(0, Math.min(100, Number(sentiment.score) || 0));
     const tone = sentiment.tone || (score < 35 ? 'cold' : score <= 55 ? 'neutral' : score <= 75 ? 'warm' : 'hot');
-
     const toneColorMap = {
       cold: 'var(--tone-cold)',
       neutral: 'var(--tone-neutral)',
@@ -387,15 +950,13 @@
     };
     const gaugeColor = toneColorMap[tone] || 'var(--accent)';
 
-    // Circular Gauge animation
-    const circumference = 2 * Math.PI * 50; // r = 50 -> 314.16
+    const circumference = 2 * Math.PI * 50;
     const arc = document.getElementById('gauge-arc');
     if (arc) {
       arc.style.stroke = gaugeColor;
       arc.style.strokeDasharray = circumference.toFixed(2);
       requestAnimationFrame(() => {
-        const offset = circumference * (1 - score / 100);
-        arc.style.strokeDashoffset = offset.toFixed(2);
+        arc.style.strokeDashoffset = (circumference * (1 - score / 100)).toFixed(2);
       });
     }
 
@@ -404,13 +965,10 @@
       scoreEl.textContent = String(score);
       scoreEl.style.color = gaugeColor;
     }
-
     const levelEl = document.getElementById('sentiment-level');
     if (levelEl) levelEl.textContent = sentiment.level || '--';
-
     const adviceEl = document.getElementById('sentiment-advice');
     if (adviceEl) adviceEl.textContent = sentiment.action_advice || '--';
-
     const posPill = document.getElementById('sentiment-position-pill');
     if (posPill) posPill.textContent = sentiment.position_hint || '--';
 
@@ -422,15 +980,10 @@
       });
     }
 
-    // Advance / Decline Ratio Bar
     const up = Number(sentiment.up_count) || 0;
     const down = Number(sentiment.down_count) || 0;
     const flat = Number(sentiment.flat_count) || 0;
     const total = Math.max(up + down + flat, 1);
-
-    const upPct = (up / total) * 100;
-    const flatPct = (flat / total) * 100;
-    const downPct = Math.max(0, 100 - upPct - flatPct);
 
     const upText = document.getElementById('breadth-up-text');
     const flatText = document.getElementById('breadth-flat-text');
@@ -439,6 +992,9 @@
     if (flatText) flatText.textContent = `平 ${flat.toLocaleString('zh-CN')}`;
     if (downText) downText.textContent = `下跌 ${down.toLocaleString('zh-CN')}`;
 
+    const upPct = (up / total) * 100;
+    const flatPct = (flat / total) * 100;
+    const downPct = Math.max(0, 100 - upPct - flatPct);
     const barUp = document.getElementById('breadth-bar-up');
     const barFlat = document.getElementById('breadth-bar-flat');
     const barDown = document.getElementById('breadth-bar-down');
@@ -446,7 +1002,6 @@
     if (barFlat) barFlat.style.width = `${flatPct.toFixed(1)}%`;
     if (barDown) barDown.style.width = `${downPct.toFixed(1)}%`;
 
-    // 4 Telemetry Metrics
     const limitsEl = document.getElementById('metric-limits');
     if (limitsEl) {
       limitsEl.innerHTML = `<span class="color-red">${sentiment.limit_up_count ?? '--'}</span> / <span class="color-green">${sentiment.limit_down_count ?? '--'}</span>`;
@@ -472,8 +1027,7 @@
     const ma20SubEl = document.getElementById('metric-ma20-sub');
     if (ma20El) {
       const vsPct = Number(sentiment.sh_vs_ma20_pct);
-      const cls = getDirectionColor(vsPct, 'cn_red_up');
-      ma20El.className = `metric-value tabular color-${cls}`;
+      ma20El.className = `metric-value tabular color-${getDirectionColor(vsPct, 'cn_red_up')}`;
       ma20El.textContent = formatSignedPct(vsPct);
     }
     if (ma20SubEl) {
@@ -485,19 +1039,15 @@
     const nasdaqEl = document.getElementById('metric-nasdaq');
     if (nasdaqEl) {
       const nPct = Number(sentiment.nasdaq_change_pct);
-      const cls = getDirectionColor(nPct, 'us_green_up');
-      nasdaqEl.className = `metric-value tabular color-${cls}`;
+      nasdaqEl.className = `metric-value tabular color-${getDirectionColor(nPct, 'us_green_up')}`;
       nasdaqEl.textContent = formatSignedPct(nPct);
     }
 
-    // Reasons List
     const reasonsEl = document.getElementById('sentiment-reasons');
     if (reasonsEl) {
-      const reasons = Array.isArray(sentiment.reasons) ? sentiment.reasons : [];
-      reasonsEl.innerHTML = reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+      reasonsEl.innerHTML = (sentiment.reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('');
     }
 
-    // Score Breakdown Panel
     const bdEl = document.getElementById('sentiment-breakdown');
     if (bdEl && sentiment.score_breakdown) {
       const bd = sentiment.score_breakdown;
@@ -511,13 +1061,11 @@
       bdEl.innerHTML = rows
         .map((r) => {
           const v = Number(r.val) || 0;
-          const pct = Math.min(100, Math.max(0, (v / r.max) * 100));
+          const pct = clamp((v / r.max) * 100, 0, 100);
           return `
             <div class="breakdown-row">
               <span class="breakdown-name">${r.name}</span>
-              <div class="breakdown-bar-bg">
-                <div class="breakdown-bar-fill" style="width:${pct.toFixed(1)}%"></div>
-              </div>
+              <div class="breakdown-bar-bg"><div class="breakdown-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
               <span class="breakdown-val tabular">${v.toFixed(1)}/${r.max}</span>
             </div>
           `;
@@ -525,10 +1073,6 @@
         .join('');
     }
   }
-
-  // -------------------------------------------------------------------------
-  // Rendering: Tab 1 Eight Core Market Indices
-  // -------------------------------------------------------------------------
 
   function renderIndexCard(idx) {
     const rule = idx.color_rule || (idx.market === 'US' ? 'us_green_up' : 'cn_red_up');
@@ -556,18 +1100,14 @@
 
   function renderIndices(indices) {
     const list = Array.isArray(indices) ? indices : [];
-    const cnHk = list.filter((i) => i.market === 'CN' || i.market === 'HK');
-    const us = list.filter((i) => i.market === 'US');
-
     const cnContainer = document.getElementById('indices-cn-hk');
     const usContainer = document.getElementById('indices-us');
-
-    if (cnContainer) cnContainer.innerHTML = cnHk.map(renderIndexCard).join('');
-    if (usContainer) usContainer.innerHTML = us.map(renderIndexCard).join('');
+    if (cnContainer) cnContainer.innerHTML = list.filter((i) => i.market === 'CN' || i.market === 'HK').map(renderIndexCard).join('');
+    if (usContainer) usContainer.innerHTML = list.filter((i) => i.market === 'US').map(renderIndexCard).join('');
   }
 
   // -------------------------------------------------------------------------
-  // Rendering: Tab 2 Short-Term Screener
+  // Rendering: Tab 2 Short-Term Screener (with 0~100 Recommend Index Bar)
   // -------------------------------------------------------------------------
 
   function getActiveStrategyObj() {
@@ -575,14 +1115,20 @@
     return strats[state.activeStrategy] || { name: '--', description: '--', stocks: [] };
   }
 
+  function getStockRecommendScore(stock) {
+    if (stock.recommend_score != null && Number.isFinite(Number(stock.recommend_score))) {
+      return Math.round(clamp(Number(stock.recommend_score), 0, 100));
+    }
+    // Fallback derivation for older JSON snapshots without recommend_score
+    const sc = Number(stock.score) || 70;
+    return Math.round(clamp(sc, 35, 95));
+  }
+
   function updateStrategyTabCounts() {
     const strats = state.latestData?.strategies || {};
     STRATEGY_ORDER.forEach((key) => {
       const el = document.querySelector(`[data-count-for="${key}"]`);
-      if (el) {
-        const count = strats[key]?.stocks?.length || 0;
-        el.textContent = String(count);
-      }
+      if (el) el.textContent = String(strats[key]?.stocks?.length || 0);
     });
   }
 
@@ -595,7 +1141,6 @@
       '20to50': rawStocks.filter((s) => Number(s.price) > 20 && Number(s.price) <= 50).length,
       over50: rawStocks.filter((s) => Number(s.price) > 50).length,
     };
-
     const labels = {
       all: '全部',
       under10: '10元以下',
@@ -630,11 +1175,11 @@
   function applySort(stocks) {
     const arr = stocks.slice();
     if (state.sortBy === 'lot_asc') {
-      arr.sort((a, b) => (a.lot_price - b.lot_price) || (a._origIdx - b._origIdx));
+      arr.sort((a, b) => a.lot_price - b.lot_price || getStockRecommendScore(b) - getStockRecommendScore(a));
     } else if (state.sortBy === 'week_desc') {
-      arr.sort((a, b) => (Number(b.week_change_pct) - Number(a.week_change_pct)) || (a._origIdx - b._origIdx));
+      arr.sort((a, b) => Number(b.week_change_pct) - Number(a.week_change_pct) || a._origIdx - b._origIdx);
     } else {
-      arr.sort((a, b) => a._origIdx - b._origIdx);
+      arr.sort((a, b) => getStockRecommendScore(b) - getStockRecommendScore(a) || a._origIdx - b._origIdx);
     }
     return arr;
   }
@@ -647,6 +1192,12 @@
     const affordableCls = lotPrice <= 1000 ? 'is-affordable' : '';
     const emUrl = buildEastmoneyUrl(stock.code, stock.eastmoney_market);
     const tags = Array.isArray(stock.tags) ? stock.tags : [];
+
+    const recScore = getStockRecommendScore(stock);
+    const tier = getRecommendTierMeta(recScore);
+    const recLabel = stock.recommend_label || tier.label;
+    const supportPrice = stock.support_price || stock.ma10;
+    const riskNote = Array.isArray(stock.risk_notes) && stock.risk_notes.length > 0 ? stock.risk_notes[0] : '';
 
     return `
       <a class="stock-card" href="${escapeHtml(emUrl)}" target="_blank" rel="noopener noreferrer" data-stock-code="${escapeHtml(stock.code)}">
@@ -702,6 +1253,23 @@
           </div>
           <span class="quote-hint">东方财富 ›</span>
         </div>
+
+        <!-- 0~100 Recommend Index Strip -->
+        <div class="recommend-strip">
+          <div class="recommend-strip-top">
+            <div class="recommend-score-group">
+              <span class="recommend-label-text">推荐指数</span>
+              <span class="recommend-score-val tabular ${tier.numCls}">${recScore}</span>
+              <span class="recommend-score-max tabular">/ 100</span>
+              <span class="recommend-tier-pill ${tier.pillCls}">${escapeHtml(recLabel)}</span>
+            </div>
+            ${supportPrice ? `<span class="recommend-support-hint tabular">防守位 ¥${formatNumber(supportPrice, 2)}</span>` : ''}
+          </div>
+          <div class="recommend-bar-track">
+            <div class="recommend-bar-fill ${tier.fillCls}" style="width:${recScore}%"></div>
+          </div>
+          ${riskNote ? `<div class="recommend-risk-mini">⚠ ${escapeHtml(riskNote)}</div>` : ''}
+        </div>
       </a>
     `;
   }
@@ -713,7 +1281,6 @@
     const descEl = document.getElementById('strategy-desc-text');
     if (descEl) descEl.textContent = strat.description || '--';
 
-    // Update strategy pill active state
     document.querySelectorAll('#strategy-tabs .strategy-pill').forEach((pill) => {
       const isActive = pill.dataset.strategy === state.activeStrategy;
       pill.classList.toggle('active', isActive);
@@ -722,19 +1289,15 @@
 
     updatePricePillCounts(rawStocks);
 
-    // Filter pipeline
     let filtered = rawStocks;
     if (state.onlyLotUnder1000) {
       filtered = filtered.filter((s) => Number(s.price) <= 10 || Number(s.lot_price) <= 1000);
     } else if (state.priceFilter !== 'all') {
       const bucket = PRICE_BUCKETS.find((b) => b.key === state.priceFilter);
-      if (bucket) {
-        filtered = filtered.filter((s) => bucket.match(Number(s.price)));
-      }
+      if (bucket) filtered = filtered.filter((s) => bucket.match(Number(s.price)));
     }
 
     const sorted = applySort(filtered);
-
     const countEl = document.getElementById('screener-result-count');
     if (countEl) {
       const extra = state.onlyLotUnder1000 ? '（一手 ≤ ¥1000）' : '';
@@ -767,7 +1330,7 @@
 
     const shouldGroup = state.groupByPrice && !state.onlyLotUnder1000 && state.priceFilter === 'all';
     if (shouldGroup) {
-      const sectionsHtml = PRICE_BUCKETS.map((bucket) => {
+      listEl.innerHTML = PRICE_BUCKETS.map((bucket) => {
         const items = applySort(filtered.filter((s) => bucket.match(Number(s.price))));
         if (items.length === 0) return '';
         return `
@@ -778,72 +1341,390 @@
           ${items.map((s, i) => renderStockCard(s, `g-${bucket.key}-${i}`)).join('')}
         `;
       }).join('');
-      listEl.innerHTML = sectionsHtml;
     } else {
       listEl.innerHTML = sorted.map((s, i) => renderStockCard(s, `f-${i}`)).join('');
     }
   }
 
   // -------------------------------------------------------------------------
-  // Rendering: Tab 3 Watchlist & Historical 5-Day Backtest
+  // Rendering: Tab 3 — Stock Search & Diagnosis Report
   // -------------------------------------------------------------------------
+
+  function searchMarketStocks(query) {
+    const q = String(query || '').trim();
+    if (!q) return [];
+    const qUpper = q.toUpperCase();
+    const matches = [];
+
+    for (let i = 0; i < state.marketList.length; i++) {
+      const s = state.marketList[i];
+      const code = s.code;
+      const nameUpper = s.name.toUpperCase();
+      let rank = 99;
+      if (code === q) rank = 0;
+      else if (nameUpper === qUpper) rank = 1;
+      else if (code.startsWith(q)) rank = 2;
+      else if (nameUpper.startsWith(qUpper)) rank = 3;
+      else if (code.includes(q) || nameUpper.includes(qUpper)) rank = 4;
+
+      if (rank < 99) {
+        matches.push({ rank, stock: s });
+      }
+    }
+
+    matches.sort((a, b) => a.rank - b.rank || (b.stock.mb - a.stock.mb) || (b.stock.amt_yi - a.stock.amt_yi));
+    return matches.slice(0, 8).map((x) => x.stock);
+  }
+
+  function renderSearchDropdown(query) {
+    const dd = document.getElementById('search-dropdown');
+    if (!dd) return;
+    const q = String(query || '').trim();
+    if (!q) {
+      dd.classList.add('hidden');
+      dd.innerHTML = '';
+      return;
+    }
+
+    const items = searchMarketStocks(q);
+    const isDirectCode = /^\d{6}$/.test(q);
+
+    if (items.length === 0 && !isDirectCode) {
+      dd.innerHTML = '<div class="diag-loading">未找到匹配股票，请输入完整6位代码或规范简称</div>';
+      dd.classList.remove('hidden');
+      return;
+    }
+
+    let html = items
+      .map((s) => {
+        const cls = getDirectionColor(s.chg, 'cn_red_up');
+        return `
+          <button type="button" class="search-option" data-pick-code="${escapeHtml(s.code)}">
+            <span class="search-opt-left">
+              <span class="search-opt-name">${escapeHtml(s.name)}</span>
+              <span class="stock-code tabular">${escapeHtml(s.code)}</span>
+              <span class="board-pill">${escapeHtml(getBoardLabel(s.code))}</span>
+            </span>
+            <span class="search-opt-right tabular color-${cls}">
+              <span>¥${formatNumber(s.price, 2)}</span>
+              <span>${formatSignedPct(s.chg)}</span>
+            </span>
+          </button>
+        `;
+      })
+      .join('');
+
+    if (isDirectCode && !items.some((s) => s.code === q)) {
+      html += `
+        <button type="button" class="search-option" data-pick-code="${escapeHtml(q)}">
+          <span class="search-opt-left">
+            <span class="search-opt-name">实时联网诊断代码 ${escapeHtml(q)}</span>
+            <span class="board-pill">${escapeHtml(getBoardLabel(q))}</span>
+          </span>
+          <span class="search-opt-right">诊断 ›</span>
+        </button>
+      `;
+    }
+
+    dd.innerHTML = html;
+    dd.classList.remove('hidden');
+  }
+
+  function renderDiagnosisCard(diag) {
+    const box = document.getElementById('diagnosis-result');
+    if (!box) return;
+
+    const starred = isFavorite(diag.code);
+    const dayColor = getDirectionColor(diag.change_pct, 'cn_red_up');
+    const weekColor = getDirectionColor(diag.week_change_pct, 'cn_red_up');
+    const emUrl = buildEastmoneyUrl(diag.code, diag.eastmoney_market);
+
+    const riskBadgeText =
+      diag.risk_level === 'high'
+        ? '🔴 大跌风险高'
+        : diag.risk_level === 'medium'
+          ? '🟠 注意回调'
+          : '🟢 形态暂稳';
+
+    const pointsHtml = [
+      ...diag.positives.map((p) => `<div class="diag-point pos">✓ ${escapeHtml(p)}</div>`),
+      ...diag.risk_triggers.map(
+        (r) => `<div class="diag-point ${diag.risk_level === 'high' ? 'danger' : 'warn'}">⚠ ${escapeHtml(r)}</div>`
+      ),
+    ].join('');
+
+    box.innerHTML = `
+      <div class="diag-head">
+        <div>
+          <div class="diag-title-row">
+            <span class="diag-name">${escapeHtml(diag.name)}</span>
+            <span class="stock-code tabular">${escapeHtml(diag.code)}</span>
+            <span class="board-pill">${escapeHtml(diag.board)}</span>
+            <span class="risk-badge risk-${diag.risk_level}">${riskBadgeText}</span>
+          </div>
+          <div class="card-subtitle">${escapeHtml(diag.data_mode)} · 一手约 ¥${diag.lot_price.toLocaleString('zh-CN')}</div>
+        </div>
+        <button type="button" class="diag-close-btn" id="diag-close-btn" aria-label="关闭诊断">×</button>
+      </div>
+
+      <div class="diag-score-box">
+        <div class="diag-score-top">
+          <div class="recommend-score-group">
+            <span class="recommend-label-text">综合推荐指数</span>
+            <span class="diag-score-num tabular ${diag.tier.numCls}">${diag.recommend_score}</span>
+            <span class="recommend-score-max tabular">/ 100</span>
+          </div>
+          <span class="recommend-tier-pill ${diag.tier.pillCls}">${escapeHtml(diag.recommend_label)}</span>
+        </div>
+        <div class="recommend-bar-track">
+          <div class="recommend-bar-fill ${diag.tier.fillCls}" style="width:${diag.recommend_score}%"></div>
+        </div>
+        <div class="diag-verdict">${escapeHtml(diag.verdict)}</div>
+      </div>
+
+      <div class="diag-kline-row">
+        <div>
+          <div class="stock-price tabular color-${dayColor}">¥${formatNumber(diag.price, 2)}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap">
+            <span class="index-pct-pill tabular pill-${dayColor}" style="white-space:nowrap">日 ${formatSignedPct(diag.change_pct)}</span>
+            ${diag.week_change_pct != null ? `<span class="index-week-pct tabular color-${weekColor}" style="white-space:nowrap">5日 ${formatSignedPct(diag.week_change_pct)}</span>` : ''}
+          </div>
+        </div>
+        <div class="sparkline-col">
+          ${renderSparklineSVG(diag.sparkline, `diag-${diag.code}`)}
+          <span class="sparkline-caption">${diag.sparkline.length >= 2 ? '近10日走势' : '暂无K线'}</span>
+        </div>
+      </div>
+
+      <div class="diag-metrics-grid">
+        <div class="diag-metric">
+          <span class="diag-metric-label">10日防守位</span>
+          <span class="diag-metric-val tabular">${diag.ma10 ? `¥${formatNumber(diag.ma10, 2)}` : '--'}</span>
+        </div>
+        <div class="diag-metric">
+          <span class="diag-metric-label">20日生命线</span>
+          <span class="diag-metric-val tabular">${diag.ma20 ? `¥${formatNumber(diag.ma20, 2)}` : '--'}</span>
+        </div>
+        <div class="diag-metric">
+          <span class="diag-metric-label">20日乖离率</span>
+          <span class="diag-metric-val tabular">${diag.bias20_pct != null ? formatSignedPct(diag.bias20_pct, 1) : '--'}</span>
+        </div>
+        <div class="diag-metric">
+          <span class="diag-metric-label">换手率</span>
+          <span class="diag-metric-val tabular">${diag.turnover_rate ? `${formatNumber(diag.turnover_rate, 2)}%` : '--'}</span>
+        </div>
+        <div class="diag-metric">
+          <span class="diag-metric-label">成交额</span>
+          <span class="diag-metric-val tabular">${diag.amount_yi ? `${formatNumber(diag.amount_yi, 2)}亿` : '--'}</span>
+        </div>
+        <div class="diag-metric">
+          <span class="diag-metric-label">市盈率 PE</span>
+          <span class="diag-metric-val tabular">${diag.pe_ttm ? formatNumber(diag.pe_ttm, 1) : '--'}</span>
+        </div>
+      </div>
+
+      <div class="diag-points">${pointsHtml}</div>
+
+      <div class="diag-actions">
+        <button type="button" class="diag-btn-primary ${starred ? 'is-saved' : ''}" id="diag-toggle-star" data-code="${escapeHtml(diag.code)}">
+          ${starred ? '★ 已在自选监控中' : '☆ 加入自选并监控风险'}
+        </button>
+        <a class="diag-btn-outline" href="${escapeHtml(emUrl)}" target="_blank" rel="noopener noreferrer">
+          查看东方财富行情 ›
+        </a>
+      </div>
+    `;
+    box.classList.remove('hidden');
+
+    const closeBtn = document.getElementById('diag-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        state.currentDiagCode = null;
+        box.classList.add('hidden');
+      });
+    }
+
+    const starBtn = document.getElementById('diag-toggle-star');
+    if (starBtn) {
+      starBtn.addEventListener('click', () => {
+        toggleFavorite(diag);
+        renderDiagnosisCard(diag);
+        renderWatchlist();
+        renderScreener();
+      });
+    }
+  }
+
+  async function runStockDiagnosis(code) {
+    const c = String(code || '').trim().padStart(6, '0');
+    if (!/^\d{6}$/.test(c)) {
+      showToast('请输入有效的6位股票代码或从下拉列表选择');
+      return;
+    }
+
+    state.currentDiagCode = c;
+    const dd = document.getElementById('search-dropdown');
+    if (dd) dd.classList.add('hidden');
+
+    const box = document.getElementById('diagnosis-result');
+    if (box) {
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="diag-loading">正在拉取 ${escapeHtml(c)} 近65日K线与实时量价进行深度诊断...</div>`;
+    }
+
+    const liveBundle = await getLiveStockBundle(c, false);
+    const hasAnyData =
+      liveBundle.hasLive || Boolean(state.stockIndexByCode[c]) || Boolean(state.marketByCode[c]) || Boolean(state.favorites[c]);
+
+    if (!hasAnyData) {
+      if (box) {
+        box.innerHTML = `<div class="diag-loading">未查询到代码 ${escapeHtml(c)} 的有效行情，请确认是否为正确的沪深A股代码。</div>`;
+      }
+      return;
+    }
+
+    const diag = evaluateStock(c, { liveBundle });
+    renderDiagnosisCard(diag);
+  }
+
+  // -------------------------------------------------------------------------
+  // Rendering: Tab 3 — Watchlist + Downside Risk Warning Scanner
+  // -------------------------------------------------------------------------
+
+  async function scanWatchlistLiveRisks(forceRefresh = false) {
+    const codes = Object.keys(state.favorites);
+    if (codes.length === 0 || state.scanningWatchlist) return;
+
+    state.scanningWatchlist = true;
+    const refreshBtn = document.getElementById('refresh-risk-btn');
+    if (refreshBtn) refreshBtn.textContent = '扫描中...';
+
+    try {
+      await Promise.allSettled(codes.map((c) => getLiveStockBundle(c, forceRefresh)));
+    } finally {
+      state.scanningWatchlist = false;
+      if (refreshBtn) refreshBtn.textContent = '扫描预警';
+      renderWatchlist();
+    }
+  }
 
   function renderWatchlist() {
     const container = document.getElementById('watchlist-container');
+    const riskBanner = document.getElementById('watchlist-risk-banner');
     if (!container) return;
 
     const favEntries = Object.values(state.favorites);
     updateWatchlistBadges();
 
     if (favEntries.length === 0) {
+      if (riskBanner) riskBanner.classList.add('hidden');
       container.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-icon">☆</div>
-          <p>还没有收藏自选股，前往「短线选股」点击右上角星标即可加入关注。</p>
+          <p>还没有收藏自选股。可在上方搜索个股诊断后加入，或前往「短线选股」点击星标收藏，系统将自动监测大跌破位预警。</p>
           <button type="button" class="btn-secondary" id="btn-go-screener">去挑短线标的</button>
         </div>
       `;
       const goBtn = document.getElementById('btn-go-screener');
-      if (goBtn) {
-        goBtn.addEventListener('click', () => switchTab('screener'));
-      }
+      if (goBtn) goBtn.addEventListener('click', () => switchTab('screener'));
       return;
     }
 
-    container.innerHTML = favEntries
-      .map((saved) => {
-        const live = state.stockIndexByCode[saved.code];
-        const stock = live ? { ...saved, ...live, inLatest: true } : { ...saved, inLatest: false };
-        const dayColor = getDirectionColor(stock.change_pct, 'cn_red_up');
-        const lotPrice = Number(stock.lot_price) || Math.round(Number(stock.price || 0) * 100);
-        const url = buildEastmoneyUrl(stock.code, stock.eastmoney_market);
+    // Evaluate downside risk for every watchlisted stock & sort highest-risk first!
+    const evaluated = favEntries.map((saved) => ({
+      saved,
+      diag: evaluateStock(saved.code, { savedEntry: saved }),
+    }));
+    const riskRank = { high: 0, medium: 1, low: 2 };
+    evaluated.sort((a, b) => riskRank[a.diag.risk_level] - riskRank[b.diag.risk_level] || b.diag.risk_points - a.diag.risk_points);
+
+    const highCount = evaluated.filter((x) => x.diag.risk_level === 'high').length;
+    const medCount = evaluated.filter((x) => x.diag.risk_level === 'medium').length;
+
+    if (riskBanner) {
+      riskBanner.classList.remove('hidden', 'risk-high', 'risk-medium', 'risk-safe');
+      if (highCount > 0) {
+        riskBanner.classList.add('risk-high');
+        riskBanner.innerHTML = `<span>⚠️</span><span><strong>下跌风险预警：</strong>自选中有 <strong>${highCount} 只高跌风险</strong>${medCount > 0 ? `、${medCount} 只中度回调风险` : ''}，已置顶展示，请重点检查破位与止损位。</span>`;
+      } else if (medCount > 0) {
+        riskBanner.classList.add('risk-medium');
+        riskBanner.innerHTML = `<span>⚡</span><span><strong>波动提醒：</strong>自选中有 <strong>${medCount} 只标的</strong>触发回调/超买留意信号，请注意控制仓位与防守位。</span>`;
+      } else {
+        riskBanner.classList.add('risk-safe');
+        riskBanner.innerHTML = `<span>✓</span><span><strong>风控状态正常：</strong>当前 ${evaluated.length} 只自选股暂未触发明显破位、派发或止损预警。</span>`;
+      }
+    }
+
+    container.innerHTML = evaluated
+      .map(({ saved, diag }) => {
+        const dayColor = getDirectionColor(diag.change_pct, 'cn_red_up');
+        const url = buildEastmoneyUrl(diag.code, diag.eastmoney_market);
+        const ddPct = diag.saved_drawdown_pct;
+        const ddColor = ddPct != null ? getDirectionColor(ddPct, 'cn_red_up') : 'neutral';
+
+        const riskBadgeText =
+          diag.risk_level === 'high'
+            ? '🔴 大跌预警'
+            : diag.risk_level === 'medium'
+              ? '🟠 回调注意'
+              : '🟢 趋势暂稳';
+
+        const alertDrawerHtml =
+          diag.risk_level === 'high' || diag.risk_level === 'medium'
+            ? `
+              <div class="watch-alert-box risk-${diag.risk_level}">
+                <div class="watch-alert-title">
+                  ${diag.risk_level === 'high' ? '⚠ 高跌风险信号：' : '⚡ 回调留意信号：'}${escapeHtml(diag.risk_triggers.slice(0, 2).join('；'))}
+                </div>
+                <div class="watch-alert-advice">${escapeHtml(diag.risk_advice)}</div>
+              </div>
+            `
+            : '';
 
         return `
-          <div class="watch-card">
-            <a class="watch-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
-              <div class="watch-left">
-                <div class="watch-name-row">
-                  <span class="watch-name">${escapeHtml(stock.name)}</span>
-                  <span class="stock-code tabular">${escapeHtml(stock.code)}</span>
-                  ${stock.inLatest ? '' : '<span class="history-strat-tag">非本期榜单</span>'}
+          <article class="watch-card watch-risk-${diag.risk_level}">
+            <div class="watch-main-row">
+              <a class="watch-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
+                <div class="watch-left">
+                  <div class="watch-name-row">
+                    <span class="watch-name">${escapeHtml(diag.name)}</span>
+                    <span class="stock-code tabular">${escapeHtml(diag.code)}</span>
+                  </div>
+                  <div class="watch-sub">
+                    <span>${escapeHtml(diag.industry || diag.board)}</span>
+                    <span>·</span>
+                    <span class="tabular">收藏¥${formatNumber(saved.saved_price || saved.price, 2)}</span>
+                    ${ddPct != null ? `<span class="tabular color-${ddColor}">(${formatSignedPct(ddPct, 1)})</span>` : ''}
+                  </div>
                 </div>
-                <div class="watch-sub">
-                  <span>${escapeHtml(stock.industry || '沪深主板')}</span>
-                  <span>·</span>
-                  <span class="tabular">一手约 ¥${lotPrice.toLocaleString('zh-CN')}</span>
+                <div class="watch-right">
+                  <div class="watch-price tabular color-${dayColor}">¥${formatNumber(diag.price, 2)}</div>
+                  <div class="watch-chg tabular color-${dayColor}">日 ${formatSignedPct(diag.change_pct)}</div>
                 </div>
+              </a>
+            </div>
+
+            <div class="watch-meta-row">
+              <div class="watch-badges">
+                <span class="risk-badge risk-${diag.risk_level}">${riskBadgeText}</span>
+                <span class="recommend-tier-pill ${diag.tier.pillCls} tabular">推荐 ${diag.recommend_score}/100</span>
               </div>
-              <div class="watch-right">
-                <div class="watch-price tabular color-${dayColor}">¥${formatNumber(stock.price, 2)}</div>
-                <div class="watch-chg tabular color-${dayColor}">日 ${formatSignedPct(stock.change_pct)}</div>
+              <div class="watch-card-actions">
+                <button type="button" class="watch-mini-btn" data-diag-code="${escapeHtml(diag.code)}">深度诊断</button>
+                <button type="button" class="unstar-btn" data-unstar-code="${escapeHtml(diag.code)}">取消</button>
               </div>
-            </a>
-            <button type="button" class="unstar-btn" data-unstar-code="${escapeHtml(stock.code)}">取消</button>
-          </div>
+            </div>
+
+            ${alertDrawerHtml}
+          </article>
         `;
       })
       .join('');
   }
+
+  // -------------------------------------------------------------------------
+  // Rendering: Tab 3 — Historical 5-Day Backtest Review
+  // -------------------------------------------------------------------------
 
   function renderBacktestReview() {
     const history = state.historyData;
@@ -862,21 +1743,21 @@
 
     const overall = history.summary.overall || {};
     if (overallPill) {
-      if (overall.win_rate != null) {
-        overallPill.textContent = `综合胜率 ${overall.win_rate}% · 均${formatSignedPct(overall.avg_return_pct)}`;
-      } else {
-        overallPill.textContent = '统计累积中';
-      }
+      overallPill.textContent =
+        overall.win_rate != null
+          ? `综合胜率 ${overall.win_rate}% · 均${formatSignedPct(overall.avg_return_pct)}`
+          : '首期已建档 · 次日开始统计';
     }
 
     const evalDates = Array.isArray(history.evaluated_dates) ? history.evaluated_dates : [];
-    if (periodSub && evalDates.length > 0) {
-      const oldest = formatShortDate(evalDates[evalDates.length - 1]);
-      const newest = formatShortDate(evalDates[0]);
-      periodSub.textContent = `追踪 ${oldest} 至 ${newest}（共${evalDates.length}个交易日）推荐至今区间涨跌`;
+    if (periodSub) {
+      if (evalDates.length > 0) {
+        periodSub.textContent = `追踪 ${formatShortDate(evalDates[evalDates.length - 1])} 至 ${formatShortDate(evalDates[0])}（共${evalDates.length}个交易日）推荐至今区间涨跌`;
+      } else {
+        periodSub.textContent = '已记录首日实盘基准，次个交易日 08:15 起自动回算近5日胜率';
+      }
     }
 
-    // 3 Strategy Win-Rate Cards
     const stratSummaries = history.summary.strategies || {};
     if (winrateGrid) {
       winrateGrid.innerHTML = STRATEGY_ORDER.map((key) => {
@@ -884,14 +1765,15 @@
         const wr = s.win_rate;
         const avg = s.avg_return_pct;
         const avgColor = getDirectionColor(avg, 'cn_red_up');
-        const wrBarWidth = wr != null ? Math.min(100, Math.max(0, Number(wr))) : 0;
+        const wrBarWidth = wr != null ? clamp(Number(wr), 0, 100) : 0;
         const wrColor = wr != null && wr >= 50 ? 'color-red' : 'color-green';
+
         const bestHtml = s.best_pick
           ? `<div class="winrate-best">
                <span class="winrate-best-name">佳 · ${escapeHtml(s.best_pick.name)}</span>
                <span class="winrate-best-ret tabular color-${getDirectionColor(s.best_pick.return_pct, 'cn_red_up')}">${formatSignedPct(s.best_pick.return_pct)}</span>
              </div>`
-          : '<div class="winrate-best"><span class="winrate-best-name">暂无样本</span></div>';
+          : '<div class="winrate-best"><span class="winrate-best-name">等待次日收盘统计</span></div>';
 
         return `
           <div class="winrate-card">
@@ -910,12 +1792,10 @@
       }).join('');
     }
 
-    // Update strategy filter pill state
     document.querySelectorAll('#history-filter-pills .mini-pill').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.hstrategy === state.historyStrategyFilter);
     });
 
-    // Render Past 5 Trading Days Detail Cards
     const records = Array.isArray(history.records) ? history.records : [];
     const latestTradeDate = history.a_share_trade_date || state.latestData?.a_share_trade_date || '';
     const pastFive = records.filter((r) => r.trade_date && r.trade_date < latestTradeDate).slice(0, 5);
@@ -930,18 +1810,12 @@
     historyList.innerHTML = displayRecords
       .map((rec) => {
         const rows = [];
-        const keysToShow =
-          state.historyStrategyFilter === 'all'
-            ? STRATEGY_ORDER
-            : [state.historyStrategyFilter];
-
+        const keysToShow = state.historyStrategyFilter === 'all' ? STRATEGY_ORDER : [state.historyStrategyFilter];
         keysToShow.forEach((sKey) => {
-          const items = rec.picks?.[sKey] || [];
-          items.forEach((item) => {
+          (rec.picks?.[sKey] || []).forEach((item) => {
             rows.push({ ...item, strategy_key: sKey, strategy_name: STRATEGY_LABELS[sKey] || sKey });
           });
         });
-
         if (rows.length === 0) return '';
 
         const wins = rows.filter((x) => Number(x.return_pct) > 0).length;
@@ -989,15 +1863,57 @@
   // Indexing & Full Render
   // -------------------------------------------------------------------------
 
+  function buildMarketIndex(marketData, latest) {
+    const byCode = {};
+    if (marketData && Array.isArray(marketData.stocks)) {
+      marketData.stocks.forEach((row) => {
+        if (!Array.isArray(row) || row.length < 4) return;
+        const code = String(row[0]).padStart(6, '0');
+        byCode[code] = {
+          code,
+          name: String(row[1] || ''),
+          price: Number(row[2]) || 0,
+          chg: Number(row[3]) || 0,
+          turn: Number(row[4]) || 0,
+          amt_yi: Number(row[5]) || 0,
+          pe: Number(row[6]) || 0,
+          mv_yi: Number(row[7]) || 0,
+          mb: Number(row[8]) ? 1 : 0,
+        };
+      });
+    }
+
+    // Ensure all latest.json strategy stocks are always searchable too
+    const strategies = latest?.strategies || {};
+    STRATEGY_ORDER.forEach((key) => {
+      (strategies[key]?.stocks || []).forEach((s) => {
+        const code = String(s.code).padStart(6, '0');
+        if (!byCode[code]) {
+          byCode[code] = {
+            code,
+            name: s.name,
+            price: Number(s.price) || 0,
+            chg: Number(s.change_pct) || 0,
+            turn: Number(s.turnover_rate) || 0,
+            amt_yi: Number(s.amount_yi) || 0,
+            pe: Number(s.pe_ttm) || 0,
+            mv_yi: Number(s.market_cap_yi) || 0,
+            mb: 1,
+          };
+        }
+      });
+    });
+
+    state.marketByCode = byCode;
+    state.marketList = Object.values(byCode);
+  }
+
   function buildStockLookupIndex(latest) {
     const map = {};
     const strategies = latest?.strategies || {};
     STRATEGY_ORDER.forEach((key) => {
-      const stocks = strategies[key]?.stocks || [];
-      stocks.forEach((s) => {
-        if (!map[s.code]) {
-          map[s.code] = s;
-        }
+      (strategies[key]?.stocks || []).forEach((s) => {
+        if (!map[s.code]) map[s.code] = s;
       });
     });
     state.stockIndexByCode = map;
@@ -1027,32 +1943,25 @@
     document.querySelectorAll('.bottom-nav .nav-item').forEach((item) => {
       const active = item.dataset.nav === tabName;
       item.classList.toggle('active', active);
-      if (active) {
-        item.setAttribute('aria-current', 'page');
-      } else {
-        item.removeAttribute('aria-current');
-      }
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
     });
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (tabName === 'review') {
       renderWatchlist();
       renderBacktestReview();
+      scanWatchlistLiveRisks(false);
     }
   }
 
   function bindEvents() {
-    // Bottom navigation tabs
     document.querySelectorAll('.bottom-nav .nav-item').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.nav));
     });
 
-    // Header freshness pill -> jump to overview top
     const headerPill = document.getElementById('header-freshness-pill');
-    if (headerPill) {
-      headerPill.addEventListener('click', () => switchTab('overview'));
-    }
+    if (headerPill) headerPill.addEventListener('click', () => switchTab('overview'));
 
-    // Sentiment score breakdown accordion
     const bdBtn = document.getElementById('toggle-breakdown-btn');
     const bdPanel = document.getElementById('sentiment-breakdown');
     if (bdBtn && bdPanel) {
@@ -1063,7 +1972,6 @@
       });
     }
 
-    // Strategy switcher tabs
     document.querySelectorAll('#strategy-tabs .strategy-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.activeStrategy = btn.dataset.strategy;
@@ -1071,7 +1979,6 @@
       });
     });
 
-    // Switch: 一手 <= ¥1000
     const lotToggle = document.getElementById('toggle-lot-1000');
     if (lotToggle) {
       lotToggle.addEventListener('change', () => {
@@ -1080,7 +1987,6 @@
       });
     }
 
-    // Sort selector
     const sortSelect = document.getElementById('sort-select');
     if (sortSelect) {
       sortSelect.addEventListener('change', () => {
@@ -1089,7 +1995,6 @@
       });
     }
 
-    // Price bucket pills
     document.querySelectorAll('#price-pills .price-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
@@ -1098,7 +2003,6 @@
       });
     });
 
-    // Price group mode toggle
     const groupBtn = document.getElementById('toggle-price-group');
     if (groupBtn) {
       groupBtn.addEventListener('click', () => {
@@ -1108,7 +2012,7 @@
       });
     }
 
-    // Delegated Star button clicks in Tab 2 Stock List
+    // Tab 2 Star clicks
     const stockList = document.getElementById('stock-list');
     if (stockList) {
       stockList.addEventListener('click', (e) => {
@@ -1122,30 +2026,118 @@
         const nowStarred = toggleFavorite(stock);
         starBtn.classList.toggle('is-starred', nowStarred);
         starBtn.setAttribute('aria-label', nowStarred ? '取消收藏' : '加入自选');
-        // Keep watchlist tab synchronized
         renderWatchlist();
       });
     }
 
-    // Delegated Unstar button in Tab 3 Watchlist
-    const watchlistContainer = document.getElementById('watchlist-container');
-    if (watchlistContainer) {
-      watchlistContainer.addEventListener('click', (e) => {
-        const btn = e.target.closest('.unstar-btn');
-        if (!btn) return;
-        const code = btn.dataset.unstarCode;
-        const item = state.favorites[code];
-        if (item) {
-          delete state.favorites[code];
-          saveFavorites();
-          showToast(`已移除 ${item.name}`);
-          renderWatchlist();
-          renderScreener();
+    // Tab 3 Search Box & Autocomplete
+    const searchInput = document.getElementById('stock-search-input');
+    const searchClear = document.getElementById('stock-search-clear');
+    const searchForm = document.getElementById('stock-search-form');
+    const searchDropdown = document.getElementById('search-dropdown');
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        const v = searchInput.value.trim();
+        if (searchClear) searchClear.classList.toggle('hidden', v.length === 0);
+        renderSearchDropdown(v);
+      });
+      searchInput.addEventListener('focus', () => {
+        const v = searchInput.value.trim();
+        if (v) renderSearchDropdown(v);
+      });
+    }
+
+    if (searchClear && searchInput) {
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        searchClear.classList.add('hidden');
+        if (searchDropdown) searchDropdown.classList.add('hidden');
+        searchInput.focus();
+      });
+    }
+
+    if (searchForm && searchInput) {
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const q = searchInput.value.trim();
+        if (!q) return;
+        if (/^\d{6}$/.test(q)) {
+          runStockDiagnosis(q);
+          return;
+        }
+        const matches = searchMarketStocks(q);
+        if (matches.length > 0) {
+          searchInput.value = `${matches[0].name} (${matches[0].code})`;
+          if (searchClear) searchClear.classList.remove('hidden');
+          runStockDiagnosis(matches[0].code);
+        } else {
+          showToast('未匹配到该简称，请尝试输入完整6位股票代码');
         }
       });
     }
 
-    // Clear all watchlist
+    if (searchDropdown && searchInput) {
+      searchDropdown.addEventListener('click', (e) => {
+        const opt = e.target.closest('.search-option');
+        if (!opt) return;
+        const code = opt.dataset.pickCode;
+        const item = state.marketByCode[code];
+        searchInput.value = item ? `${item.name} (${code})` : code;
+        if (searchClear) searchClear.classList.remove('hidden');
+        runStockDiagnosis(code);
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (searchDropdown && !e.target.closest('.search-card')) {
+        searchDropdown.classList.add('hidden');
+      }
+    });
+
+    // Tab 3 Watchlist actions (Unstar + Deep Diagnosis)
+    const watchlistContainer = document.getElementById('watchlist-container');
+    if (watchlistContainer) {
+      watchlistContainer.addEventListener('click', (e) => {
+        const unstarBtn = e.target.closest('.unstar-btn');
+        if (unstarBtn) {
+          const code = unstarBtn.dataset.unstarCode;
+          const item = state.favorites[code];
+          if (item) {
+            delete state.favorites[code];
+            saveFavorites();
+            showToast(`已移除 ${item.name}`);
+            renderWatchlist();
+            renderScreener();
+            if (state.currentDiagCode === code) {
+              renderDiagnosisCard(evaluateStock(code));
+            }
+          }
+          return;
+        }
+
+        const diagBtn = e.target.closest('[data-diag-code]');
+        if (diagBtn) {
+          const code = diagBtn.dataset.diagCode;
+          const item = state.favorites[code] || state.marketByCode[code];
+          if (searchInput) {
+            searchInput.value = item ? `${item.name} (${code})` : code;
+            if (searchClear) searchClear.classList.remove('hidden');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          runStockDiagnosis(code);
+        }
+      });
+    }
+
+    const refreshRiskBtn = document.getElementById('refresh-risk-btn');
+    if (refreshRiskBtn) {
+      refreshRiskBtn.addEventListener('click', () => {
+        scanWatchlistLiveRisks(true);
+        showToast('正在刷新自选股实时风控预警...');
+      });
+    }
+
     const clearBtn = document.getElementById('clear-watchlist-btn');
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
@@ -1160,7 +2152,6 @@
       });
     }
 
-    // History strategy filter pills
     document.querySelectorAll('#history-filter-pills .mini-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.historyStrategyFilter = btn.dataset.hstrategy;
@@ -1168,11 +2159,8 @@
       });
     });
 
-    // Retry load button
     const retryBtn = document.getElementById('btn-retry-load');
-    if (retryBtn) {
-      retryBtn.addEventListener('click', () => loadData());
-    }
+    if (retryBtn) retryBtn.addEventListener('click', () => loadData());
   }
 
   // -------------------------------------------------------------------------
@@ -1186,9 +2174,10 @@
 
     const cacheBust = Date.now();
     try {
-      const [latestRes, historyRes] = await Promise.all([
+      const [latestRes, historyRes, marketRes] = await Promise.all([
         fetch(`./data/latest.json?t=${cacheBust}`, { cache: 'no-store' }),
         fetch(`./data/history.json?t=${cacheBust}`, { cache: 'no-store' }).catch(() => null),
+        fetch(`./data/market_index.json?t=${cacheBust}`, { cache: 'no-store' }).catch(() => null),
       ]);
 
       if (!latestRes || !latestRes.ok) {
@@ -1196,14 +2185,15 @@
       }
       state.latestData = await latestRes.json();
       state.historyData = historyRes && historyRes.ok ? await historyRes.json() : null;
+      const marketJson = marketRes && marketRes.ok ? await marketRes.json() : null;
+      buildMarketIndex(marketJson, state.latestData);
       state.usedFileFallback = false;
       renderAll();
     } catch (err) {
-      // If user double-clicked index.html via file:// protocol, browsers block fetch() due to CORS.
-      // Gracefully fall back to the bundled snapshot matching data/*.json so local preview works cleanly.
       if (window.location.protocol === 'file:' && typeof FILE_PREVIEW_FALLBACK !== 'undefined') {
         state.latestData = FILE_PREVIEW_FALLBACK.latest;
         state.historyData = FILE_PREVIEW_FALLBACK.history;
+        buildMarketIndex(FILE_PREVIEW_FALLBACK.market_index, state.latestData);
         state.usedFileFallback = true;
         renderAll();
         return;
@@ -1216,10 +2206,6 @@
     }
   }
 
-  // -------------------------------------------------------------------------
-  // App Initialization
-  // -------------------------------------------------------------------------
-
   document.addEventListener('DOMContentLoaded', () => {
     initThemeToggle();
     loadFavorites();
@@ -1228,5 +2214,5 @@
   });
 
   // Offline file:// direct-open fallback (GitHub Pages always fetches data/*.json)
-  var FILE_PREVIEW_FALLBACK = {"latest":{"updated_at":"2026-12-03 08:16","update_date":"2026-12-03","a_share_trade_date":"2026-12-02","status":"success","module_status":{"indices":"success","sentiment":"success","strategies":"success"},"warnings":[],"universe_rule":"仅限沪深主板（600/601/603/605/000/001/002/003），已剔除ST/亏损/微盘/低流动性/涨停股","indices":[{"id":"sh","code":"000001","name":"上证指数","market":"CN","color_rule":"cn_red_up","price":3376.42,"change":24.15,"change_pct":0.72,"week_change_pct":1.86,"trade_date":"2026-12-02"},{"id":"sz","code":"399001","name":"深证成指","market":"CN","color_rule":"cn_red_up","price":10742.85,"change":114.8,"change_pct":1.08,"week_change_pct":2.45,"trade_date":"2026-12-02"},{"id":"cyb","code":"399006","name":"创业板指","market":"CN","color_rule":"cn_red_up","price":2256.18,"change":32.47,"change_pct":1.46,"week_change_pct":3.12,"trade_date":"2026-12-02"},{"id":"hs300","code":"000300","name":"沪深300","market":"CN","color_rule":"cn_red_up","price":3964.2,"change":25.21,"change_pct":0.64,"week_change_pct":1.52,"trade_date":"2026-12-02"},{"id":"hsi","code":"HSI","name":"恒生指数","market":"HK","color_rule":"cn_red_up","price":19842.6,"change":-75.69,"change_pct":-0.38,"week_change_pct":0.92,"trade_date":"2026-12-02"},{"id":"ixic","code":"IXIC","name":"纳斯达克综合指数","market":"US","color_rule":"us_green_up","price":19624.85,"change":182.76,"change_pct":0.94,"week_change_pct":2.18,"trade_date":"2026-12-02"},{"id":"spx","code":"SPX","name":"标普500","market":"US","color_rule":"us_green_up","price":6082.4,"change":30.86,"change_pct":0.51,"week_change_pct":1.34,"trade_date":"2026-12-02"},{"id":"dji","code":"DJI","name":"道琼斯工业平均指数","market":"US","color_rule":"us_green_up","price":44618.3,"change":-84.94,"change_pct":-0.19,"week_change_pct":0.46,"trade_date":"2026-12-02"}],"sentiment":{"score":72,"level":"温和偏暖","action_advice":"正常参与（半仓左右）","position_hint":"4~6成中仓","tone":"warm","reasons":["涨多跌少（涨3,120 / 跌1,894），涨停64家、跌停9家，短线赚钱效应良好","两市成交1.33万亿，较前日放量865亿，增量承接资金活跃","上证站稳20日均线上方（+1.45%，且均线向上），隔夜纳指+0.94%"],"up_count":3120,"down_count":1894,"flat_count":124,"total_active":5138,"limit_up_count":64,"limit_down_count":9,"total_turnover_yi":13280.4,"turnover_diff_yi":865.2,"turnover_diff_pct":6.97,"sh_close":3376.42,"sh_ma20":3328.15,"sh_vs_ma20_pct":1.45,"above_ma20":true,"ma20_slope_up":true,"nasdaq_change_pct":0.94,"score_breakdown":{"breadth":21.1,"limits":12.4,"volume":14.0,"trend":17.7,"overseas":6.9}},"strategies":{"trend_pullback":{"key":"trend_pullback","name":"趋势回踩","short_name":"趋势回踩","description":"均线多头排列（站稳20日线且均线向上），近1~3日温和缩量回踩不破10日线，博弈趋势延续的稳健低吸。","count":10,"stocks":[{"code":"601127","name":"赛力斯","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"汽车整车","price":126.4,"lot_price":12640,"change_pct":-0.82,"week_change_pct":3.86,"turnover_rate":2.84,"volume_ratio":0.78,"amount_yi":52.35,"market_cap_yi":1908.2,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[118.6,120.4,121.2,123.5,121.7,124.8,128.2,129.1,127.45,126.4],"score":91.4},{"code":"002463","name":"沪电股份","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"元件PCB","price":39.85,"lot_price":3985,"change_pct":-0.55,"week_change_pct":4.21,"turnover_rate":2.46,"volume_ratio":0.81,"amount_yi":18.92,"market_cap_yi":763.5,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[37.1,37.6,38.0,38.5,38.24,39.4,40.3,40.6,40.07,39.85],"score":89.8},{"code":"600089","name":"特变电工","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"电网设备","price":13.86,"lot_price":1386,"change_pct":0.36,"week_change_pct":2.97,"turnover_rate":1.62,"volume_ratio":0.84,"amount_yi":11.45,"market_cap_yi":700.4,"tags":["站上20日线","回踩10日线","净利为正"],"sparkline":[13.12,13.25,13.38,13.52,13.46,13.78,14.08,13.95,13.81,13.86],"score":88.2},{"code":"601872","name":"招商轮船","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"航运港口","price":7.64,"lot_price":764,"change_pct":-0.65,"week_change_pct":2.69,"turnover_rate":1.48,"volume_ratio":0.76,"amount_yi":9.18,"market_cap_yi":622.1,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[7.28,7.34,7.41,7.48,7.44,7.62,7.79,7.74,7.69,7.64],"score":87.5},{"code":"000425","name":"徐工机械","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"工程机械","price":8.48,"lot_price":848,"change_pct":0.47,"week_change_pct":3.41,"turnover_rate":1.92,"volume_ratio":0.88,"amount_yi":12.64,"market_cap_yi":1001.8,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[7.96,8.05,8.12,8.24,8.2,8.42,8.61,8.53,8.44,8.48],"score":86.9},{"code":"600584","name":"长电科技","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"半导体","price":38.2,"lot_price":3820,"change_pct":-1.14,"week_change_pct":3.19,"turnover_rate":3.15,"volume_ratio":0.82,"amount_yi":21.46,"market_cap_yi":683.6,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[35.8,36.2,36.7,37.3,37.02,38.4,39.25,39.02,38.64,38.2],"score":85.7},{"code":"002028","name":"思源电气","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"电网设备","price":74.6,"lot_price":7460,"change_pct":-0.4,"week_change_pct":2.47,"turnover_rate":1.35,"volume_ratio":0.79,"amount_yi":6.82,"market_cap_yi":578.4,"tags":["站上20日线","回踩10日线","净利为正"],"sparkline":[71.2,71.8,72.4,73.1,72.8,74.2,75.6,75.2,74.9,74.6],"score":84.9},{"code":"601668","name":"中国建筑","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"建筑装饰","price":6.18,"lot_price":618,"change_pct":0.16,"week_change_pct":2.15,"turnover_rate":0.96,"volume_ratio":0.85,"amount_yi":24.58,"market_cap_yi":2571.6,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[5.95,5.98,6.02,6.08,6.05,6.16,6.26,6.21,6.17,6.18],"score":83.6},{"code":"000977","name":"浪潮信息","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"算力服务器","price":48.35,"lot_price":4835,"change_pct":-0.92,"week_change_pct":4.43,"turnover_rate":4.18,"volume_ratio":0.83,"amount_yi":29.74,"market_cap_yi":711.8,"tags":["站上20日线","回踩10日线","净利为正"],"sparkline":[44.8,45.4,46.1,46.9,46.3,47.9,49.6,49.2,48.8,48.35],"score":82.8},{"code":"600498","name":"烽火通信","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"通信设备","price":17.92,"lot_price":1792,"change_pct":-0.33,"week_change_pct":2.87,"turnover_rate":2.65,"volume_ratio":0.87,"amount_yi":5.62,"market_cap_yi":212.4,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[17.05,17.18,17.32,17.5,17.42,17.85,18.24,18.12,17.98,17.92],"score":81.9}]},"volume_breakout":{"key":"volume_breakout","name":"放量启动","short_name":"放量启动","description":"近5日温和放量（量比>1.3），股价刚刚突破近20日震荡区间或阶段新高，且当日未涨停透支，捕捉启动初段。","count":10,"stocks":[{"code":"600418","name":"江淮汽车","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"汽车整车","price":39.46,"lot_price":3946,"change_pct":5.14,"week_change_pct":8.95,"turnover_rate":5.82,"volume_ratio":1.94,"amount_yi":49.26,"market_cap_yi":861.8,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[35.4,35.8,35.6,36.1,36.22,36.55,36.9,37.2,37.53,39.46],"score":92.6},{"code":"002475","name":"立讯精密","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"消费电子","price":42.18,"lot_price":4218,"change_pct":3.84,"week_change_pct":6.46,"turnover_rate":2.74,"volume_ratio":1.72,"amount_yi":82.14,"market_cap_yi":3045.2,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[38.9,39.2,39.5,39.4,39.62,39.88,40.15,40.42,40.62,42.18],"score":90.5},{"code":"600118","name":"中国卫星","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"商业航天","price":28.94,"lot_price":2894,"change_pct":4.62,"week_change_pct":7.58,"turnover_rate":4.95,"volume_ratio":2.15,"amount_yi":16.84,"market_cap_yi":342.2,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[26.4,26.6,26.5,26.8,26.9,27.15,27.38,27.52,27.66,28.94],"score":89.1},{"code":"000938","name":"紫光股份","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"算力网络","price":26.75,"lot_price":2675,"change_pct":3.48,"week_change_pct":6.15,"turnover_rate":3.64,"volume_ratio":1.68,"amount_yi":27.42,"market_cap_yi":765.1,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[24.8,24.95,25.1,25.05,25.2,25.4,25.62,25.74,25.85,26.75],"score":87.8},{"code":"600176","name":"中国巨石","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"新材料","price":11.96,"lot_price":1196,"change_pct":3.19,"week_change_pct":5.28,"turnover_rate":2.18,"volume_ratio":1.62,"amount_yi":10.35,"market_cap_yi":478.8,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[11.15,11.22,11.28,11.32,11.36,11.44,11.5,11.55,11.59,11.96],"score":86.4},{"code":"002156","name":"通富微电","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"半导体","price":29.62,"lot_price":2962,"change_pct":4.26,"week_change_pct":7.12,"turnover_rate":6.12,"volume_ratio":1.86,"amount_yi":27.18,"market_cap_yi":449.5,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[27.1,27.3,27.45,27.52,27.65,27.88,28.05,28.22,28.41,29.62],"score":85.9},{"code":"601600","name":"中国铝业","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"有色金属","price":8.32,"lot_price":832,"change_pct":2.97,"week_change_pct":5.18,"turnover_rate":2.04,"volume_ratio":1.56,"amount_yi":22.15,"market_cap_yi":1427.6,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[7.78,7.84,7.86,7.9,7.91,7.96,8.01,8.04,8.08,8.32],"score":85.1},{"code":"000725","name":"京东方A","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"光学光电子","price":4.68,"lot_price":468,"change_pct":2.63,"week_change_pct":4.7,"turnover_rate":2.35,"volume_ratio":1.52,"amount_yi":40.28,"market_cap_yi":1761.4,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[4.38,4.41,4.43,4.45,4.47,4.5,4.52,4.54,4.56,4.68],"score":84.3},{"code":"600050","name":"中国联通","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"通信服务","price":5.84,"lot_price":584,"change_pct":3.18,"week_change_pct":5.42,"turnover_rate":2.48,"volume_ratio":1.64,"amount_yi":44.82,"market_cap_yi":1857.1,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[5.46,5.49,5.51,5.53,5.54,5.58,5.61,5.64,5.66,5.84],"score":83.8},{"code":"603986","name":"兆易创新","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"半导体","price":94.8,"lot_price":9480,"change_pct":4.12,"week_change_pct":6.88,"turnover_rate":4.05,"volume_ratio":1.78,"amount_yi":25.46,"market_cap_yi":630.8,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[87.4,88.1,88.6,88.4,88.7,89.5,90.2,90.8,91.05,94.8],"score":83.2}]},"mainline_momentum":{"key":"mainline_momentum","name":"主线动量","short_name":"主线动量","description":"聚焦近期资金活跃的强势主线行业，筛选近5日领涨且换手率健康（3%~15%）的纯主板活跃标的。","count":10,"stocks":[{"code":"002371","name":"北方华创","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"半导体设备","price":418.6,"lot_price":41860,"change_pct":3.24,"week_change_pct":11.42,"turnover_rate":3.42,"volume_ratio":1.46,"amount_yi":75.84,"market_cap_yi":2231.5,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[368.5,371.2,374.0,372.8,375.7,384.2,391.5,398.4,405.46,418.6],"score":93.2},{"code":"601138","name":"工业富联","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"AI硬件","price":24.86,"lot_price":2486,"change_pct":2.94,"week_change_pct":10.69,"turnover_rate":3.88,"volume_ratio":1.54,"amount_yi":94.12,"market_cap_yi":4936.4,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[21.9,22.15,22.3,22.42,22.46,22.95,23.4,23.78,24.15,24.86],"score":91.8},{"code":"002230","name":"科大讯飞","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"人工智能","price":52.4,"lot_price":5240,"change_pct":3.68,"week_change_pct":9.85,"turnover_rate":4.92,"volume_ratio":1.62,"amount_yi":56.45,"market_cap_yi":1211.3,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[46.8,47.1,47.5,47.4,47.7,48.6,49.4,50.1,50.54,52.4],"score":90.4},{"code":"600745","name":"闻泰科技","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"半导体","price":43.25,"lot_price":4325,"change_pct":4.12,"week_change_pct":12.16,"turnover_rate":6.45,"volume_ratio":1.58,"amount_yi":34.18,"market_cap_yi":537.5,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[37.9,38.2,38.4,38.3,38.56,39.4,40.3,40.95,41.54,43.25],"score":89.6},{"code":"000063","name":"中兴通讯","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"通信设备","price":34.18,"lot_price":3418,"change_pct":2.46,"week_change_pct":8.92,"turnover_rate":4.35,"volume_ratio":1.42,"amount_yi":59.82,"market_cap_yi":1634.8,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[30.8,31.05,31.2,31.35,31.38,31.95,32.5,32.92,33.36,34.18],"score":88.7},{"code":"600522","name":"中天科技","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"光通信","price":16.48,"lot_price":1648,"change_pct":2.81,"week_change_pct":8.28,"turnover_rate":4.16,"volume_ratio":1.49,"amount_yi":23.14,"market_cap_yi":562.4,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[14.95,15.08,15.16,15.2,15.22,15.48,15.72,15.88,16.03,16.48],"score":87.9},{"code":"002405","name":"四维图新","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"智能驾驶","price":9.86,"lot_price":986,"change_pct":3.57,"week_change_pct":9.43,"turnover_rate":7.82,"volume_ratio":1.65,"amount_yi":18.24,"market_cap_yi":234.1,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[8.86,8.92,8.98,9.04,9.01,9.18,9.32,9.44,9.52,9.86],"score":87.1},{"code":"600487","name":"亨通光电","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"光通信","price":18.24,"lot_price":1824,"change_pct":2.18,"week_change_pct":7.8,"turnover_rate":3.94,"volume_ratio":1.38,"amount_yi":17.65,"market_cap_yi":450.2,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[16.65,16.78,16.84,16.9,16.92,17.18,17.42,17.65,17.85,18.24],"score":86.2},{"code":"000810","name":"创维数字","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"消费电子","price":9.42,"lot_price":942,"change_pct":2.73,"week_change_pct":8.03,"turnover_rate":6.18,"volume_ratio":1.51,"amount_yi":6.45,"market_cap_yi":108.3,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[8.55,8.62,8.68,8.71,8.72,8.86,8.98,9.08,9.17,9.42],"score":85.4},{"code":"601727","name":"上海电气","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"高端装备","price":7.95,"lot_price":795,"change_pct":1.92,"week_change_pct":7.14,"turnover_rate":5.36,"volume_ratio":1.44,"amount_yi":53.68,"market_cap_yi":1238.6,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[7.28,7.34,7.38,7.41,7.42,7.52,7.64,7.72,7.8,7.95],"score":84.6}]}}},"history":{"updated_at":"2026-12-03 08:16","a_share_trade_date":"2026-12-02","lookback_days":5,"evaluated_dates":["2026-12-01","2026-11-30","2026-11-27","2026-11-26","2026-11-25"],"summary":{"overall":{"total_count":46,"win_count":32,"win_rate":69.6,"avg_return_pct":2.72},"strategies":{"trend_pullback":{"key":"trend_pullback","name":"趋势回踩","evaluated_days":5,"total_count":16,"win_count":12,"win_rate":75.0,"avg_return_pct":1.72,"best_pick":{"code":"002463","name":"沪电股份","trade_date":"2026-11-25","return_pct":6.41}},"volume_breakout":{"key":"volume_breakout","name":"放量启动","evaluated_days":5,"total_count":15,"win_count":10,"win_rate":66.7,"avg_return_pct":3.05,"best_pick":{"code":"600418","name":"江淮汽车","trade_date":"2026-11-26","return_pct":9.31}},"mainline_momentum":{"key":"mainline_momentum","name":"主线动量","evaluated_days":5,"total_count":15,"win_count":10,"win_rate":66.7,"avg_return_pct":3.46,"best_pick":{"code":"600745","name":"闻泰科技","trade_date":"2026-11-26","return_pct":12.48}}}},"records":[{"trade_date":"2026-12-02","update_date":"2026-12-03","picks":{"trend_pullback":[{"code":"601127","name":"赛力斯","board":"沪市主板","industry":"汽车整车","eastmoney_market":1,"rec_price":126.4,"latest_price":126.4,"return_pct":0.0},{"code":"002463","name":"沪电股份","board":"深市主板","industry":"元件PCB","eastmoney_market":0,"rec_price":39.85,"latest_price":39.85,"return_pct":0.0},{"code":"600089","name":"特变电工","board":"沪市主板","industry":"电网设备","eastmoney_market":1,"rec_price":13.86,"latest_price":13.86,"return_pct":0.0},{"code":"601872","name":"招商轮船","board":"沪市主板","industry":"航运港口","eastmoney_market":1,"rec_price":7.64,"latest_price":7.64,"return_pct":0.0},{"code":"000425","name":"徐工机械","board":"深市主板","industry":"工程机械","eastmoney_market":0,"rec_price":8.48,"latest_price":8.48,"return_pct":0.0}],"volume_breakout":[{"code":"600418","name":"江淮汽车","board":"沪市主板","industry":"汽车整车","eastmoney_market":1,"rec_price":39.46,"latest_price":39.46,"return_pct":0.0},{"code":"002475","name":"立讯精密","board":"深市主板","industry":"消费电子","eastmoney_market":0,"rec_price":42.18,"latest_price":42.18,"return_pct":0.0},{"code":"600118","name":"中国卫星","board":"沪市主板","industry":"商业航天","eastmoney_market":1,"rec_price":28.94,"latest_price":28.94,"return_pct":0.0},{"code":"601600","name":"中国铝业","board":"沪市主板","industry":"有色金属","eastmoney_market":1,"rec_price":8.32,"latest_price":8.32,"return_pct":0.0},{"code":"000725","name":"京东方A","board":"深市主板","industry":"光学光电子","eastmoney_market":0,"rec_price":4.68,"latest_price":4.68,"return_pct":0.0}],"mainline_momentum":[{"code":"002371","name":"北方华创","board":"深市主板","industry":"半导体设备","eastmoney_market":0,"rec_price":418.6,"latest_price":418.6,"return_pct":0.0},{"code":"601138","name":"工业富联","board":"沪市主板","industry":"AI硬件","eastmoney_market":1,"rec_price":24.86,"latest_price":24.86,"return_pct":0.0},{"code":"002230","name":"科大讯飞","board":"深市主板","industry":"人工智能","eastmoney_market":0,"rec_price":52.4,"latest_price":52.4,"return_pct":0.0},{"code":"002405","name":"四维图新","board":"深市主板","industry":"智能驾驶","eastmoney_market":0,"rec_price":9.86,"latest_price":9.86,"return_pct":0.0},{"code":"601727","name":"上海电气","board":"沪市主板","industry":"高端装备","eastmoney_market":1,"rec_price":7.95,"latest_price":7.95,"return_pct":0.0}]}},{"trade_date":"2026-12-01","update_date":"2026-12-02","picks":{"trend_pullback":[{"code":"000425","name":"徐工机械","board":"深市主板","industry":"工程机械","eastmoney_market":0,"rec_price":8.44,"latest_price":8.48,"return_pct":0.47},{"code":"600089","name":"特变电工","board":"沪市主板","industry":"电网设备","eastmoney_market":1,"rec_price":13.81,"latest_price":13.86,"return_pct":0.36},{"code":"600584","name":"长电科技","board":"沪市主板","industry":"半导体","eastmoney_market":1,"rec_price":38.64,"latest_price":38.2,"return_pct":-1.14}],"volume_breakout":[{"code":"002475","name":"立讯精密","board":"深市主板","industry":"消费电子","eastmoney_market":0,"rec_price":40.62,"latest_price":42.18,"return_pct":3.84},{"code":"600050","name":"中国联通","board":"沪市主板","industry":"通信服务","eastmoney_market":1,"rec_price":5.66,"latest_price":5.84,"return_pct":3.18},{"code":"601899","name":"紫金矿业","board":"沪市主板","industry":"有色金属","eastmoney_market":1,"rec_price":16.92,"latest_price":16.71,"return_pct":-1.24}],"mainline_momentum":[{"code":"601138","name":"工业富联","board":"沪市主板","industry":"AI硬件","eastmoney_market":1,"rec_price":24.15,"latest_price":24.86,"return_pct":2.94},{"code":"002230","name":"科大讯飞","board":"深市主板","industry":"人工智能","eastmoney_market":0,"rec_price":50.54,"latest_price":52.4,"return_pct":3.68},{"code":"600171","name":"上海贝岭","board":"沪市主板","industry":"半导体","eastmoney_market":1,"rec_price":36.1,"latest_price":35.15,"return_pct":-2.63}]}},{"trade_date":"2026-11-30","update_date":"2026-12-01","picks":{"trend_pullback":[{"code":"601668","name":"中国建筑","board":"沪市主板","industry":"建筑装饰","eastmoney_market":1,"rec_price":6.12,"latest_price":6.18,"return_pct":0.98},{"code":"000977","name":"浪潮信息","board":"深市主板","industry":"算力服务器","eastmoney_market":0,"rec_price":47.4,"latest_price":48.35,"return_pct":2.0},{"code":"600941","name":"中国移动","board":"沪市主板","industry":"通信服务","eastmoney_market":1,"rec_price":106.8,"latest_price":105.62,"return_pct":-1.1}],"volume_breakout":[{"code":"002156","name":"通富微电","board":"深市主板","industry":"半导体","eastmoney_market":0,"rec_price":28.18,"latest_price":29.62,"return_pct":5.11},{"code":"601600","name":"中国铝业","board":"沪市主板","industry":"有色金属","eastmoney_market":1,"rec_price":8.01,"latest_price":8.32,"return_pct":3.87},{"code":"600031","name":"三一重工","board":"沪市主板","industry":"工程机械","eastmoney_market":1,"rec_price":18.62,"latest_price":18.28,"return_pct":-1.83}],"mainline_momentum":[{"code":"000063","name":"中兴通讯","board":"深市主板","industry":"通信设备","eastmoney_market":0,"rec_price":32.84,"latest_price":34.18,"return_pct":4.08},{"code":"600522","name":"中天科技","board":"沪市主板","industry":"光通信","eastmoney_market":1,"rec_price":15.8,"latest_price":16.48,"return_pct":4.3},{"code":"002460","name":"赣锋锂业","board":"深市主板","industry":"能源金属","eastmoney_market":0,"rec_price":39.2,"latest_price":38.05,"return_pct":-2.93}]}},{"trade_date":"2026-11-27","update_date":"2026-11-28","picks":{"trend_pullback":[{"code":"601872","name":"招商轮船","board":"沪市主板","industry":"航运港口","eastmoney_market":1,"rec_price":7.45,"latest_price":7.64,"return_pct":2.55},{"code":"002028","name":"思源电气","board":"深市主板","industry":"电网设备","eastmoney_market":0,"rec_price":72.6,"latest_price":74.6,"return_pct":2.75},{"code":"600028","name":"中国石化","board":"沪市主板","industry":"石油石化","eastmoney_market":1,"rec_price":6.45,"latest_price":6.38,"return_pct":-1.09}],"volume_breakout":[{"code":"600118","name":"中国卫星","board":"沪市主板","industry":"商业航天","eastmoney_market":1,"rec_price":27.15,"latest_price":28.94,"return_pct":6.59},{"code":"000725","name":"京东方A","board":"深市主板","industry":"光学光电子","eastmoney_market":0,"rec_price":4.5,"latest_price":4.68,"return_pct":4.0},{"code":"002050","name":"三花智控","board":"深市主板","industry":"热管理","eastmoney_market":0,"rec_price":24.9,"latest_price":24.42,"return_pct":-1.93}],"mainline_momentum":[{"code":"002405","name":"四维图新","board":"深市主板","industry":"智能驾驶","eastmoney_market":0,"rec_price":9.18,"latest_price":9.86,"return_pct":7.41},{"code":"600487","name":"亨通光电","board":"沪市主板","industry":"光通信","eastmoney_market":1,"rec_price":17.24,"latest_price":18.24,"return_pct":5.8},{"code":"600703","name":"三安光电","board":"沪市主板","industry":"半导体","eastmoney_market":1,"rec_price":13.88,"latest_price":13.34,"return_pct":-3.89}]}},{"trade_date":"2026-11-26","update_date":"2026-11-27","picks":{"trend_pullback":[{"code":"601127","name":"赛力斯","board":"沪市主板","industry":"汽车整车","eastmoney_market":1,"rec_price":120.2,"latest_price":126.4,"return_pct":5.16},{"code":"600498","name":"烽火通信","board":"沪市主板","industry":"通信设备","eastmoney_market":1,"rec_price":17.3,"latest_price":17.92,"return_pct":3.58},{"code":"000333","name":"美的集团","board":"深市主板","industry":"白色家电","eastmoney_market":0,"rec_price":74.1,"latest_price":75.85,"return_pct":2.36}],"volume_breakout":[{"code":"600418","name":"江淮汽车","board":"沪市主板","industry":"汽车整车","eastmoney_market":1,"rec_price":36.1,"latest_price":39.46,"return_pct":9.31},{"code":"000938","name":"紫光股份","board":"深市主板","industry":"算力网络","eastmoney_market":0,"rec_price":25.35,"latest_price":26.75,"return_pct":5.52},{"code":"600309","name":"万华化学","board":"沪市主板","industry":"化学制品","eastmoney_market":1,"rec_price":76.8,"latest_price":75.12,"return_pct":-2.19}],"mainline_momentum":[{"code":"600745","name":"闻泰科技","board":"沪市主板","industry":"半导体","eastmoney_market":1,"rec_price":38.45,"latest_price":43.25,"return_pct":12.48},{"code":"000810","name":"创维数字","board":"深市主板","industry":"消费电子","eastmoney_market":0,"rec_price":8.76,"latest_price":9.42,"return_pct":7.53},{"code":"601012","name":"隆基绿能","board":"沪市主板","industry":"光伏设备","eastmoney_market":1,"rec_price":17.65,"latest_price":16.92,"return_pct":-4.14}]}},{"trade_date":"2026-11-25","update_date":"2026-11-26","picks":{"trend_pullback":[{"code":"002463","name":"沪电股份","board":"深市主板","industry":"元件PCB","eastmoney_market":0,"rec_price":37.45,"latest_price":39.85,"return_pct":6.41},{"code":"600585","name":"海螺水泥","board":"沪市主板","industry":"水泥建材","eastmoney_market":1,"rec_price":24.6,"latest_price":25.72,"return_pct":4.55},{"code":"000651","name":"格力电器","board":"深市主板","industry":"白色家电","eastmoney_market":0,"rec_price":43.8,"latest_price":44.32,"return_pct":1.19},{"code":"600019","name":"宝钢股份","board":"沪市主板","industry":"钢铁","eastmoney_market":1,"rec_price":6.82,"latest_price":6.72,"return_pct":-1.47}],"volume_breakout":[{"code":"603986","name":"兆易创新","board":"沪市主板","industry":"半导体","eastmoney_market":1,"rec_price":88.2,"latest_price":94.8,"return_pct":7.48},{"code":"600176","name":"中国巨石","board":"沪市主板","industry":"新材料","eastmoney_market":1,"rec_price":11.24,"latest_price":11.96,"return_pct":6.41},{"code":"000895","name":"双汇发展","board":"深市主板","industry":"食品加工","eastmoney_market":0,"rec_price":25.8,"latest_price":25.18,"return_pct":-2.4}],"mainline_momentum":[{"code":"002371","name":"北方华创","board":"深市主板","industry":"半导体设备","eastmoney_market":0,"rec_price":374.25,"latest_price":418.6,"return_pct":11.85},{"code":"601727","name":"上海电气","board":"沪市主板","industry":"高端装备","eastmoney_market":1,"rec_price":7.36,"latest_price":7.95,"return_pct":8.02},{"code":"002027","name":"分众传媒","board":"深市主板","industry":"广告营销","eastmoney_market":0,"rec_price":7.12,"latest_price":6.94,"return_pct":-2.53}]}}]}};
+  var FILE_PREVIEW_FALLBACK = {"latest":{"updated_at":"2026-12-03 20:11","update_date":"2026-12-03","a_share_trade_date":"2026-12-03","status":"success","module_status":{"indices":"success","sentiment":"success","strategies":"success"},"warnings":[],"universe_rule":"仅限沪深主板（600/601/603/605/000/001/002/003），已剔除ST/亏损/微盘/低流动性/涨停股","indices":[{"id":"sh","code":"000001","name":"上证指数","market":"CN","color_rule":"cn_red_up","price":3664.02,"change":-3.74,"change_pct":-0.1,"week_change_pct":5.38,"trade_date":"2026-12-03"},{"id":"sz","code":"399001","name":"深证成指","market":"CN","color_rule":"cn_red_up","price":11035.2,"change":-27.23,"change_pct":-0.25,"week_change_pct":9.43,"trade_date":"2026-12-03"},{"id":"cyb","code":"399006","name":"创业板指","market":"CN","color_rule":"cn_red_up","price":2464.51,"change":-19.79,"change_pct":-0.8,"week_change_pct":12.54,"trade_date":"2026-12-03"},{"id":"hs300","code":"000300","name":"沪深300","market":"CN","color_rule":"cn_red_up","price":4059.93,"change":-16.16,"change_pct":-0.4,"week_change_pct":4.09,"trade_date":"2026-12-03"},{"id":"hsi","code":"HSI","name":"恒生指数","market":"HK","color_rule":"cn_red_up","price":22536.62,"change":-126.73,"change_pct":-0.56,"week_change_pct":1.39,"trade_date":"2026-12-03"},{"id":"ixic","code":"IXIC","name":"纳斯达克综合指数","market":"US","color_rule":"us_green_up","price":24689.01,"change":-111.04,"change_pct":-0.45,"week_change_pct":4.03,"trade_date":"2026-12-02"},{"id":"spx","code":"SPX","name":"标普500","market":"US","color_rule":"us_green_up","price":7401.26,"change":-2.94,"change_pct":-0.04,"week_change_pct":2.78,"trade_date":"2026-12-02"},{"id":"dji","code":"DJI","name":"道琼斯工业平均指数","market":"US","color_rule":"us_green_up","price":51257.32,"change":321.99,"change_pct":0.63,"week_change_pct":2.48,"trade_date":"2026-12-02"}],"sentiment":{"score":71,"level":"温和偏暖","action_advice":"正常参与（半仓左右）","position_hint":"4~6成中仓","tone":"warm","reasons":["上涨家数达3,533只（涨停88只），市场赚钱效应较强","两市成交1.63万亿，较前日缩量825亿，追高意愿有所降温","上证站稳20日均线上方（+1.58%，且均线向上），隔夜纳指-0.45%"],"up_count":3533,"down_count":1866,"flat_count":176,"total_active":5575,"limit_up_count":88,"limit_down_count":15,"total_turnover_yi":16282.7,"turnover_diff_yi":-824.9,"turnover_diff_pct":-4.82,"sh_close":3664.02,"sh_ma20":3606.88,"sh_vs_ma20_pct":1.58,"above_ma20":true,"ma20_slope_up":true,"nasdaq_change_pct":-0.45,"score_breakdown":{"breadth":22.7,"limits":12.1,"volume":14.0,"trend":17.9,"overseas":4.1}},"strategies":{"trend_pullback":{"key":"trend_pullback","name":"趋势回踩","short_name":"趋势回踩","description":"均线多头排列（站稳20日线且均线向上），近1~3日温和缩量回踩不破10日线，博弈趋势延续的稳健低吸。","count":10,"stocks":[{"code":"600360","name":"华微电子","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"半导体","price":9.57,"lot_price":957,"change_pct":-1.95,"week_change_pct":9.87,"turnover_rate":5.31,"volume_ratio":1.38,"amount_yi":4.9,"market_cap_yi":91.9,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[9.01,9.08,9.04,8.29,8.71,9.38,9.7,9.32,9.76,9.57],"score":85.8,"ma10":9.19,"ma20":8.96,"bias20_pct":6.81,"support_price":9.19,"recommend_score":88,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"601318","name":"中国平安","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"保险Ⅱ","price":55.52,"lot_price":5552,"change_pct":-0.07,"week_change_pct":1.72,"turnover_rate":0.37,"volume_ratio":1.07,"amount_yi":21.6,"market_cap_yi":10053.4,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[55.46,53.7,54.88,54.88,54.58,55.01,55.8,56.2,55.56,55.52],"score":84.4,"ma10":55.16,"ma20":53.78,"bias20_pct":3.24,"support_price":55.16,"recommend_score":82,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"600519","name":"贵州茅台","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"白酒Ⅱ","price":1485.0,"lot_price":148500,"change_pct":0.22,"week_change_pct":1.09,"turnover_rate":0.24,"volume_ratio":0.99,"amount_yi":44.04,"market_cap_yi":18563.7,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[1485.75,1439.0,1460.0,1474.84,1469.0,1472.36,1465.5,1481.06,1481.78,1485.0],"score":77.1,"ma10":1471.43,"ma20":1434.64,"bias20_pct":3.51,"support_price":1471.43,"recommend_score":80,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"603259","name":"药明康德","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"医疗服务","price":152.3,"lot_price":15230,"change_pct":1.67,"week_change_pct":3.61,"turnover_rate":0.91,"volume_ratio":0.96,"amount_yi":34.25,"market_cap_yi":4622.2,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[140.8,146.55,144.3,142.79,147.0,153.99,153.5,150.99,149.8,152.3],"score":76.7,"ma10":148.2,"ma20":144.49,"bias20_pct":5.41,"support_price":148.2,"recommend_score":80,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"001360","name":"南矿集团","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"专用设备","price":18.7,"lot_price":1870,"change_pct":3.6,"week_change_pct":12.65,"turnover_rate":5.44,"volume_ratio":1.03,"amount_yi":1.28,"market_cap_yi":38.1,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[15.9,17.49,17.58,16.19,16.6,18.11,19.09,18.38,18.05,18.7],"score":79.9,"ma10":17.61,"ma20":17.17,"bias20_pct":8.91,"support_price":17.61,"recommend_score":76,"recommend_label":"值得关注","risk_level":"low","risk_notes":[]},{"code":"603078","name":"江化微","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"电子化学品Ⅱ","price":30.85,"lot_price":3085,"change_pct":-2.34,"week_change_pct":17.61,"turnover_rate":15.49,"volume_ratio":1.6,"amount_yi":19.36,"market_cap_yi":119.0,"tags":["站上20日线","回踩10日线","净利为正"],"sparkline":[24.78,25.57,27.34,24.61,26.23,28.85,30.36,32.15,31.59,30.85],"score":79.4,"ma10":28.23,"ma20":27.52,"bias20_pct":12.1,"support_price":28.23,"recommend_score":75,"recommend_label":"值得关注","risk_level":"low","risk_notes":[]},{"code":"600887","name":"伊利股份","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"饮料乳品","price":32.91,"lot_price":3291,"change_pct":-0.36,"week_change_pct":-1.56,"turnover_rate":0.81,"volume_ratio":1.11,"amount_yi":16.83,"market_cap_yi":2081.7,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[33.35,32.85,33.0,33.58,33.43,32.63,32.44,32.85,33.03,32.91],"score":84.2,"ma10":33.01,"ma20":32.68,"bias20_pct":0.7,"support_price":33.01,"recommend_score":73,"recommend_label":"值得关注","risk_level":"low","risk_notes":[]},{"code":"601766","name":"中国中车","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"轨交设备Ⅱ","price":6.65,"lot_price":665,"change_pct":1.06,"week_change_pct":-1.63,"turnover_rate":0.43,"volume_ratio":0.99,"amount_yi":6.97,"market_cap_yi":1908.5,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[6.73,6.65,6.64,6.67,6.76,6.66,6.63,6.71,6.58,6.65],"score":81.9,"ma10":6.67,"ma20":6.6,"bias20_pct":0.76,"support_price":6.67,"recommend_score":72,"recommend_label":"值得关注","risk_level":"low","risk_notes":[]},{"code":"601328","name":"交通银行","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"国有大型银行Ⅱ","price":8.9,"lot_price":890,"change_pct":0.34,"week_change_pct":-3.99,"turnover_rate":0.53,"volume_ratio":1.08,"amount_yi":12.15,"market_cap_yi":7864.4,"tags":["站上20日线","缩量回踩","净利为正"],"sparkline":[8.98,8.93,8.98,9.14,9.27,9.02,8.77,8.9,8.87,8.9],"score":78.5,"ma10":8.98,"ma20":8.89,"bias20_pct":0.11,"support_price":8.98,"recommend_score":71,"recommend_label":"值得关注","risk_level":"low","risk_notes":[]},{"code":"002584","name":"西陇科学","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"电子化学品Ⅱ","price":9.04,"lot_price":904,"change_pct":-0.66,"week_change_pct":3.55,"turnover_rate":31.54,"volume_ratio":1.5,"amount_yi":14.28,"market_cap_yi":52.9,"tags":["站上20日线","回踩10日线","净利为正"],"sparkline":[7.73,8.5,8.62,8.79,8.73,9.17,9.13,9.29,9.1,9.04],"score":84.8,"ma10":8.81,"ma20":8.59,"bias20_pct":5.24,"support_price":8.81,"recommend_score":67,"recommend_label":"谨慎观察","risk_level":"medium","risk_notes":["换手率偏高(31.5%)，注意资金分歧"]}]},"volume_breakout":{"key":"volume_breakout","name":"放量启动","short_name":"放量启动","description":"近5日温和放量（量比>1.3），股价刚刚突破近20日震荡区间或阶段新高，且当日未涨停透支，捕捉启动初段。","count":10,"stocks":[{"code":"601727","name":"上海电气","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"其他电源设备Ⅱ","price":6.18,"lot_price":618,"change_pct":3.52,"week_change_pct":9.38,"turnover_rate":1.04,"volume_ratio":1.87,"amount_yi":8.09,"market_cap_yi":960.4,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[5.87,5.85,5.85,5.77,5.65,6.21,6.1,5.98,5.97,6.18],"score":77.1,"ma10":5.94,"ma20":5.79,"bias20_pct":6.74,"support_price":5.94,"recommend_score":84,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"002414","name":"高德红外","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"军工电子Ⅱ","price":11.18,"lot_price":1118,"change_pct":4.49,"week_change_pct":7.71,"turnover_rate":2.94,"volume_ratio":1.47,"amount_yi":10.99,"market_cap_yi":477.5,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[9.46,10.41,10.42,10.19,10.38,10.89,11.06,10.69,10.7,11.18],"score":81.9,"ma10":10.54,"ma20":10.28,"bias20_pct":8.75,"support_price":10.54,"recommend_score":83,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"002721","name":"金一文化","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"饰品","price":2.47,"lot_price":247,"change_pct":5.56,"week_change_pct":4.66,"turnover_rate":4.25,"volume_ratio":1.77,"amount_yi":2.72,"market_cap_yi":65.7,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[2.16,2.23,2.24,2.19,2.36,2.44,2.43,2.34,2.34,2.47],"score":83.4,"ma10":2.32,"ma20":2.26,"bias20_pct":9.29,"support_price":2.32,"recommend_score":82,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"603486","name":"科沃斯","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"小家电","price":50.4,"lot_price":5040,"change_pct":3.47,"week_change_pct":9.35,"turnover_rate":1.69,"volume_ratio":1.35,"amount_yi":4.91,"market_cap_yi":292.8,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[49.0,49.19,48.73,47.38,46.09,49.35,50.02,48.0,48.71,50.4],"score":74.8,"ma10":48.69,"ma20":47.47,"bias20_pct":6.17,"support_price":48.69,"recommend_score":82,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"603799","name":"华友钴业","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"能源金属","price":33.99,"lot_price":3399,"change_pct":1.74,"week_change_pct":11.81,"turnover_rate":3.53,"volume_ratio":1.58,"amount_yi":22.71,"market_cap_yi":643.6,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[28.5,29.89,31.6,30.09,30.4,32.68,33.14,33.98,33.41,33.99],"score":75.0,"ma10":31.77,"ma20":30.98,"bias20_pct":9.72,"support_price":31.77,"recommend_score":81,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"603025","name":"大豪科技","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"自动化设备","price":12.82,"lot_price":1282,"change_pct":6.74,"week_change_pct":17.08,"turnover_rate":1.75,"volume_ratio":2.73,"amount_yi":2.43,"market_cap_yi":143.2,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[11.24,11.43,11.48,10.97,10.95,11.58,12.0,11.74,12.01,12.82],"score":97.0,"ma10":11.62,"ma20":11.33,"bias20_pct":13.15,"support_price":11.62,"recommend_score":73,"recommend_label":"值得关注","risk_level":"low","risk_notes":[]},{"code":"600610","name":"中毅达","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"化学原料","price":7.38,"lot_price":738,"change_pct":6.96,"week_change_pct":13.54,"turnover_rate":9.24,"volume_ratio":2.1,"amount_yi":4.75,"market_cap_yi":79.1,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[6.06,6.19,6.19,6.02,6.5,6.57,6.66,6.94,6.9,7.38],"score":96.6,"ma10":6.54,"ma20":6.38,"bias20_pct":15.67,"support_price":6.54,"recommend_score":68,"recommend_label":"值得关注","risk_level":"medium","risk_notes":["偏离20日线+15.7%，短线超买谨防回调"]},{"code":"603109","name":"神驰机电","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"汽车零部件","price":17.26,"lot_price":1726,"change_pct":3.66,"week_change_pct":13.18,"turnover_rate":7.22,"volume_ratio":2.27,"amount_yi":2.52,"market_cap_yi":36.0,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[13.16,14.08,14.45,13.86,15.25,15.72,16.1,15.14,16.65,17.26],"score":94.9,"ma10":15.17,"ma20":14.79,"bias20_pct":16.7,"support_price":15.17,"recommend_score":68,"recommend_label":"值得关注","risk_level":"medium","risk_notes":["偏离20日线+16.7%，短线超买谨防回调"]},{"code":"605020","name":"永和股份","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"化学制品","price":29.94,"lot_price":2994,"change_pct":6.93,"week_change_pct":21.21,"turnover_rate":4.78,"volume_ratio":2.73,"amount_yi":7.23,"market_cap_yi":152.9,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[25.25,25.8,25.65,24.7,24.7,26.65,27.19,27.0,28.0,29.94],"score":95.3,"ma10":26.49,"ma20":25.83,"bias20_pct":15.91,"support_price":26.49,"recommend_score":59,"recommend_label":"谨慎观察","risk_level":"high","risk_notes":["偏离20日线+15.9%，短线超买谨防回调","近5日大涨+21.2%，忌盲目追高"]},{"code":"600826","name":"兰生股份","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"专业服务","price":9.05,"lot_price":905,"change_pct":6.85,"week_change_pct":19.55,"turnover_rate":2.54,"volume_ratio":2.08,"amount_yi":1.65,"market_cap_yi":65.5,"tags":["温和放量","突破20日高","净利为正"],"sparkline":[7.58,7.84,7.9,7.68,7.57,7.94,8.35,8.13,8.47,9.05],"score":92.3,"ma10":8.05,"ma20":7.85,"bias20_pct":15.29,"support_price":8.05,"recommend_score":57,"recommend_label":"谨慎观察","risk_level":"high","risk_notes":["偏离20日线+15.3%，短线超买谨防回调","近5日大涨+19.6%，忌盲目追高"]}]},"mainline_momentum":{"key":"mainline_momentum","name":"主线动量","short_name":"主线动量","description":"聚焦近期资金活跃的强势主线行业，筛选近5日领涨且换手率健康（3%~15%）的纯主板活跃标的。","count":10,"stocks":[{"code":"002709","name":"天赐材料","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"电池","price":25.66,"lot_price":2566,"change_pct":2.31,"week_change_pct":15.38,"turnover_rate":4.89,"volume_ratio":1.63,"amount_yi":18.96,"market_cap_yi":523.1,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[23.92,24.36,23.93,22.32,22.24,23.98,25.05,25.08,25.08,25.66],"score":96.9,"ma10":24.16,"ma20":23.56,"bias20_pct":8.91,"support_price":24.16,"recommend_score":83,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"002497","name":"雅化集团","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"化学制品","price":12.68,"lot_price":1268,"change_pct":7.46,"week_change_pct":16.54,"turnover_rate":10.8,"volume_ratio":3.78,"amount_yi":14.34,"market_cap_yi":146.1,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[11.59,11.73,11.53,10.96,10.88,11.48,11.79,11.77,11.8,12.68],"score":96.1,"ma10":11.62,"ma20":11.33,"bias20_pct":11.92,"support_price":11.62,"recommend_score":83,"recommend_label":"强烈关注","risk_level":"low","risk_notes":[]},{"code":"600487","name":"亨通光电","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"通信设备","price":42.6,"lot_price":4260,"change_pct":-1.53,"week_change_pct":22.91,"turnover_rate":4.71,"volume_ratio":1.33,"amount_yi":49.57,"market_cap_yi":1050.7,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[36.01,37.0,36.5,34.2,34.66,38.13,41.94,41.48,43.26,42.6],"score":99.9,"ma10":38.58,"ma20":37.62,"bias20_pct":13.24,"support_price":38.58,"recommend_score":67,"recommend_label":"谨慎观察","risk_level":"medium","risk_notes":["近5日大涨+22.9%，忌盲目追高"]},{"code":"000938","name":"紫光股份","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"IT服务Ⅱ","price":26.36,"lot_price":2636,"change_pct":-1.16,"week_change_pct":23.01,"turnover_rate":5.03,"volume_ratio":1.38,"amount_yi":37.87,"market_cap_yi":753.9,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[21.9,22.41,22.32,20.96,21.43,23.57,25.63,25.2,26.67,26.36],"score":99.0,"ma10":23.64,"ma20":23.05,"bias20_pct":14.36,"support_price":23.64,"recommend_score":67,"recommend_label":"谨慎观察","risk_level":"medium","risk_notes":["近5日大涨+23.0%，忌盲目追高"]},{"code":"002384","name":"东山精密","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"元件","price":89.09,"lot_price":8909,"change_pct":0.01,"week_change_pct":22.85,"turnover_rate":8.36,"volume_ratio":1.06,"amount_yi":104.23,"market_cap_yi":1734.6,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[67.6,71.47,72.7,69.8,72.52,79.77,87.75,88.19,89.08,89.09],"score":102.0,"ma10":78.8,"ma20":76.83,"bias20_pct":15.96,"support_price":78.8,"recommend_score":59,"recommend_label":"谨慎观察","risk_level":"high","risk_notes":["偏离20日线+16.0%，短线超买谨防回调","近5日大涨+22.9%，忌盲目追高"]},{"code":"600498","name":"烽火通信","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"通信设备","price":31.29,"lot_price":3129,"change_pct":-2.77,"week_change_pct":26.22,"turnover_rate":8.79,"volume_ratio":1.56,"amount_yi":35.47,"market_cap_yi":425.0,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[24.32,25.09,25.09,23.61,24.79,27.27,30.0,29.49,32.18,31.29],"score":98.8,"ma10":27.31,"ma20":26.63,"bias20_pct":17.5,"support_price":27.31,"recommend_score":59,"recommend_label":"谨慎观察","risk_level":"high","risk_notes":["偏离20日线+17.5%，短线超买谨防回调","近5日大涨+26.2%，忌盲目追高"]},{"code":"600105","name":"永鼎股份","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"通信设备","price":24.23,"lot_price":2423,"change_pct":0.92,"week_change_pct":27.06,"turnover_rate":7.24,"volume_ratio":1.32,"amount_yi":25.78,"market_cap_yi":354.2,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[19.2,20.1,19.91,18.91,19.07,20.98,23.08,22.92,24.01,24.23],"score":97.9,"ma10":21.24,"ma20":20.71,"bias20_pct":17.0,"support_price":21.24,"recommend_score":59,"recommend_label":"谨慎观察","risk_level":"high","risk_notes":["偏离20日线+17.0%，短线超买谨防回调","近5日大涨+27.1%，忌盲目追高"]},{"code":"002491","name":"通鼎互联","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"通信设备","price":14.5,"lot_price":1450,"change_pct":-1.23,"week_change_pct":25.98,"turnover_rate":10.94,"volume_ratio":1.48,"amount_yi":18.86,"market_cap_yi":178.3,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[11.51,12.13,11.9,11.26,11.51,12.66,13.66,13.99,14.68,14.5],"score":96.9,"ma10":12.78,"ma20":12.46,"bias20_pct":16.37,"support_price":12.78,"recommend_score":59,"recommend_label":"谨慎观察","risk_level":"high","risk_notes":["偏离20日线+16.4%，短线超买谨防回调","近5日大涨+26.0%，忌盲目追高"]},{"code":"002396","name":"星网锐捷","market":"SZ","eastmoney_market":0,"board":"深市主板","industry":"通信设备","price":25.02,"lot_price":2502,"change_pct":-0.91,"week_change_pct":25.1,"turnover_rate":7.34,"volume_ratio":0.96,"amount_yi":14.0,"market_cap_yi":189.5,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[20.3,20.42,20.5,19.2,20.0,22.0,24.08,23.66,25.25,25.02],"score":96.0,"ma10":22.04,"ma20":21.49,"bias20_pct":16.43,"support_price":22.04,"recommend_score":59,"recommend_label":"谨慎观察","risk_level":"high","risk_notes":["偏离20日线+16.4%，短线超买谨防回调","近5日大涨+25.1%，忌盲目追高"]},{"code":"600601","name":"方正科技","market":"SH","eastmoney_market":1,"board":"沪市主板","industry":"元件","price":9.98,"lot_price":998,"change_pct":1.32,"week_change_pct":26.49,"turnover_rate":12.38,"volume_ratio":1.72,"amount_yi":52.71,"market_cap_yi":442.9,"tags":["主线活跃","换手健康","净利为正"],"sparkline":[7.91,8.12,8.08,7.75,7.89,8.64,9.3,8.95,9.85,9.98],"score":96.1,"ma10":8.65,"ma20":8.43,"bias20_pct":18.39,"support_price":8.65,"recommend_score":52,"recommend_label":"暂不建议","risk_level":"high","risk_notes":["偏离20日线+18.4%，短线超买谨防回调","近5日大涨+26.5%，忌盲目追高"]}]}}},"history":{"updated_at":"2026-12-03 20:11","a_share_trade_date":"2026-12-03","lookback_days":5,"evaluated_dates":[],"summary":{"overall":{"total_count":0,"win_count":0,"win_rate":null,"avg_return_pct":null},"strategies":{"trend_pullback":{"key":"trend_pullback","name":"趋势回踩","evaluated_days":0,"total_count":0,"win_count":0,"win_rate":null,"avg_return_pct":null,"best_pick":null},"volume_breakout":{"key":"volume_breakout","name":"放量启动","evaluated_days":0,"total_count":0,"win_count":0,"win_rate":null,"avg_return_pct":null,"best_pick":null},"mainline_momentum":{"key":"mainline_momentum","name":"主线动量","evaluated_days":0,"total_count":0,"win_count":0,"win_rate":null,"avg_return_pct":null,"best_pick":null}}},"records":[{"trade_date":"2026-12-03","update_date":"2026-12-03","picks":{"trend_pullback":[{"code":"600360","name":"华微电子","board":"沪市主板","industry":"半导体","eastmoney_market":1,"rec_price":9.57,"latest_price":9.57,"return_pct":0.0},{"code":"002584","name":"西陇科学","board":"深市主板","industry":"电子化学品Ⅱ","eastmoney_market":0,"rec_price":9.04,"latest_price":9.04,"return_pct":0.0},{"code":"601318","name":"中国平安","board":"沪市主板","industry":"保险Ⅱ","eastmoney_market":1,"rec_price":55.52,"latest_price":55.52,"return_pct":0.0},{"code":"600887","name":"伊利股份","board":"沪市主板","industry":"饮料乳品","eastmoney_market":1,"rec_price":32.91,"latest_price":32.91,"return_pct":0.0},{"code":"601766","name":"中国中车","board":"沪市主板","industry":"轨交设备Ⅱ","eastmoney_market":1,"rec_price":6.65,"latest_price":6.65,"return_pct":0.0},{"code":"600519","name":"贵州茅台","board":"沪市主板","industry":"白酒Ⅱ","eastmoney_market":1,"rec_price":1485.0,"latest_price":1485.0,"return_pct":0.0},{"code":"603259","name":"药明康德","board":"沪市主板","industry":"医疗服务","eastmoney_market":1,"rec_price":152.3,"latest_price":152.3,"return_pct":0.0},{"code":"001360","name":"南矿集团","board":"深市主板","industry":"专用设备","eastmoney_market":0,"rec_price":18.7,"latest_price":18.7,"return_pct":0.0},{"code":"603078","name":"江化微","board":"沪市主板","industry":"电子化学品Ⅱ","eastmoney_market":1,"rec_price":30.85,"latest_price":30.85,"return_pct":0.0},{"code":"601328","name":"交通银行","board":"沪市主板","industry":"国有大型银行Ⅱ","eastmoney_market":1,"rec_price":8.9,"latest_price":8.9,"return_pct":0.0}],"volume_breakout":[{"code":"603025","name":"大豪科技","board":"沪市主板","industry":"自动化设备","eastmoney_market":1,"rec_price":12.82,"latest_price":12.82,"return_pct":0.0},{"code":"600610","name":"中毅达","board":"沪市主板","industry":"化学原料","eastmoney_market":1,"rec_price":7.38,"latest_price":7.38,"return_pct":0.0},{"code":"603109","name":"神驰机电","board":"沪市主板","industry":"汽车零部件","eastmoney_market":1,"rec_price":17.26,"latest_price":17.26,"return_pct":0.0},{"code":"002721","name":"金一文化","board":"深市主板","industry":"饰品","eastmoney_market":0,"rec_price":2.47,"latest_price":2.47,"return_pct":0.0},{"code":"002414","name":"高德红外","board":"深市主板","industry":"军工电子Ⅱ","eastmoney_market":0,"rec_price":11.18,"latest_price":11.18,"return_pct":0.0},{"code":"601727","name":"上海电气","board":"沪市主板","industry":"其他电源设备Ⅱ","eastmoney_market":1,"rec_price":6.18,"latest_price":6.18,"return_pct":0.0},{"code":"603799","name":"华友钴业","board":"沪市主板","industry":"能源金属","eastmoney_market":1,"rec_price":33.99,"latest_price":33.99,"return_pct":0.0},{"code":"603486","name":"科沃斯","board":"沪市主板","industry":"小家电","eastmoney_market":1,"rec_price":50.4,"latest_price":50.4,"return_pct":0.0},{"code":"605020","name":"永和股份","board":"沪市主板","industry":"化学制品","eastmoney_market":1,"rec_price":29.94,"latest_price":29.94,"return_pct":0.0},{"code":"600826","name":"兰生股份","board":"沪市主板","industry":"专业服务","eastmoney_market":1,"rec_price":9.05,"latest_price":9.05,"return_pct":0.0}],"mainline_momentum":[{"code":"002384","name":"东山精密","board":"深市主板","industry":"元件","eastmoney_market":0,"rec_price":89.09,"latest_price":89.09,"return_pct":0.0},{"code":"600487","name":"亨通光电","board":"沪市主板","industry":"通信设备","eastmoney_market":1,"rec_price":42.6,"latest_price":42.6,"return_pct":0.0},{"code":"000938","name":"紫光股份","board":"深市主板","industry":"IT服务Ⅱ","eastmoney_market":0,"rec_price":26.36,"latest_price":26.36,"return_pct":0.0},{"code":"600498","name":"烽火通信","board":"沪市主板","industry":"通信设备","eastmoney_market":1,"rec_price":31.29,"latest_price":31.29,"return_pct":0.0},{"code":"600105","name":"永鼎股份","board":"沪市主板","industry":"通信设备","eastmoney_market":1,"rec_price":24.23,"latest_price":24.23,"return_pct":0.0},{"code":"002709","name":"天赐材料","board":"深市主板","industry":"电池","eastmoney_market":0,"rec_price":25.66,"latest_price":25.66,"return_pct":0.0},{"code":"002491","name":"通鼎互联","board":"深市主板","industry":"通信设备","eastmoney_market":0,"rec_price":14.5,"latest_price":14.5,"return_pct":0.0},{"code":"002497","name":"雅化集团","board":"深市主板","industry":"化学制品","eastmoney_market":0,"rec_price":12.68,"latest_price":12.68,"return_pct":0.0},{"code":"600601","name":"方正科技","board":"沪市主板","industry":"元件","eastmoney_market":1,"rec_price":9.98,"latest_price":9.98,"return_pct":0.0},{"code":"002396","name":"星网锐捷","board":"深市主板","industry":"通信设备","eastmoney_market":0,"rec_price":25.02,"latest_price":25.02,"return_pct":0.0}]}}]},"market_index":{"trade_date":"2026-12-03","updated_at":"2026-12-03 20:11","count":64,"fields":["code","name","price","chg","turn","amt_yi","pe","mv_yi","mb"],"stocks":[["600360","华微电子",9.57,-1.95,5.31,4.9,20.0,91.9,1],["002584","西陇科学",9.04,-0.66,31.54,14.28,20.0,52.9,1],["601318","中国平安",55.52,-0.07,0.37,21.6,20.0,10053.4,1],["600887","伊利股份",32.91,-0.36,0.81,16.83,20.0,2081.7,1],["601766","中国中车",6.65,1.06,0.43,6.97,20.0,1908.5,1],["600519","贵州茅台",1485.0,0.22,0.24,44.04,20.0,18563.7,1],["603259","药明康德",152.3,1.67,0.91,34.25,20.0,4622.2,1],["001360","南矿集团",18.7,3.6,5.44,1.28,20.0,38.1,1],["603078","江化微",30.85,-2.34,15.49,19.36,20.0,119.0,1],["601328","交通银行",8.9,0.34,0.53,12.15,20.0,7864.4,1],["603025","大豪科技",12.82,6.74,1.75,2.43,20.0,143.2,1],["600610","中毅达",7.38,6.96,9.24,4.75,20.0,79.1,1],["603109","神驰机电",17.26,3.66,7.22,2.52,20.0,36.0,1],["002721","金一文化",2.47,5.56,4.25,2.72,20.0,65.7,1],["002414","高德红外",11.18,4.49,2.94,10.99,20.0,477.5,1],["601727","上海电气",6.18,3.52,1.04,8.09,20.0,960.4,1],["603799","华友钴业",33.99,1.74,3.53,22.71,20.0,643.6,1],["603486","科沃斯",50.4,3.47,1.69,4.91,20.0,292.8,1],["605020","永和股份",29.94,6.93,4.78,7.23,20.0,152.9,1],["600826","兰生股份",9.05,6.85,2.54,1.65,20.0,65.5,1],["002384","东山精密",89.09,0.01,8.36,104.23,20.0,1734.6,1],["600487","亨通光电",42.6,-1.53,4.71,49.57,20.0,1050.7,1],["000938","紫光股份",26.36,-1.16,5.03,37.87,20.0,753.9,1],["600498","烽火通信",31.29,-2.77,8.79,35.47,20.0,425.0,1],["600105","永鼎股份",24.23,0.92,7.24,25.78,20.0,354.2,1],["002709","天赐材料",25.66,2.31,4.89,18.96,20.0,523.1,1],["002491","通鼎互联",14.5,-1.23,10.94,18.86,20.0,178.3,1],["002497","雅化集团",12.68,7.46,10.8,14.34,20.0,146.1,1],["600601","方正科技",9.98,1.32,12.38,52.71,20.0,442.9,1],["002396","星网锐捷",25.02,-0.91,7.34,14.0,20.0,189.5,1],["601398","工商银行",6.52,0.31,0.18,28.4,6.4,23238.0,1],["600036","招商银行",41.2,0.56,0.45,35.6,7.1,10390.0,1],["600900","长江电力",28.65,-0.14,0.32,21.8,21.5,7010.0,1],["000858","五粮液",138.4,0.45,0.65,34.2,17.2,5372.0,1],["000333","美的集团",75.2,0.82,0.58,28.9,14.8,5740.0,1],["002594","比亚迪",298.5,1.24,0.92,68.5,24.6,8680.0,1],["002475","立讯精密",50.04,0.87,0.9,33.13,21.4,3876.4,1],["300750","宁德时代",268.4,1.12,0.84,78.2,23.5,11810.0,0],["300059","东方财富",24.85,-0.62,2.45,86.4,42.5,3920.0,0],["688981","中芯国际",92.4,1.65,3.12,95.2,115.0,7350.0,0],["688256","寒武纪",548.0,2.35,2.85,64.2,-120.0,2280.0,0],["600030","中信证券",29.8,-0.45,1.68,58.6,21.2,4416.0,1],["000001","平安银行",11.82,0.17,0.72,16.4,5.1,2293.0,1],["000002","万科A",7.68,-2.15,2.35,21.4,-12.5,916.0,1],["601138","工业富联",24.6,0.95,1.42,42.5,20.8,4885.0,1],["000725","京东方A",4.58,0.44,1.28,22.1,36.2,1724.0,1],["000063","中兴通讯",35.4,-0.84,2.15,38.4,18.6,1693.0,1],["000977","浪潮信息",49.2,-1.12,3.45,26.8,31.2,724.0,1],["601899","紫金矿业",17.25,0.76,0.98,35.4,15.8,4585.0,1],["600276","恒瑞医药",48.9,0.62,0.68,21.2,52.4,3120.0,1],["601012","隆基绿能",17.4,-1.85,2.64,34.8,-18.4,1318.0,1],["600050","中国联通",5.76,0.52,1.56,28.4,21.5,1831.0,1],["600941","中国移动",106.5,0.28,0.42,18.6,16.4,22840.0,1],["601857","中国石油",8.45,0.36,0.25,16.8,9.4,15465.0,1],["601668","中国建筑",6.12,0.16,0.82,19.4,4.8,2546.0,1],["002415","海康威视",31.8,0.42,0.54,15.8,22.4,2965.0,1],["600584","长电科技",39.1,-0.92,2.85,19.6,41.2,699.0,1],["002230","科大讯飞",51.8,-0.58,2.95,35.2,92.0,1197.0,1],["002371","北方华创",412.5,0.85,1.62,36.8,38.5,2198.0,1],["601127","赛力斯",128.4,-0.74,2.15,41.2,32.5,1938.0,1],["002463","沪电股份",41.2,0.64,2.1,16.8,29.5,789.0,1],["000425","徐工机械",8.42,0.48,1.52,10.8,16.2,994.0,1],["601872","招商轮船",7.58,-0.39,1.15,7.2,12.4,617.0,1],["600089","特变电工",13.75,0.29,1.38,9.8,14.5,694.0,1]]}};
 })();

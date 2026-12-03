@@ -52,6 +52,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 LATEST_PATH = DATA_DIR / "latest.json"
 HISTORY_PATH = DATA_DIR / "history.json"
+MARKET_INDEX_PATH = DATA_DIR / "market_index.json"
 
 # Strictly Shanghai & Shenzhen Main Board prefixes only
 SH_MAIN_PREFIXES = ("600", "601", "603", "605")
@@ -1097,7 +1098,7 @@ def filter_base_main_board_universe(
 
     mask_quality = (
         df["price"].notna()
-        & (df["price"] > 1.0)
+        & (df["price"] >= 3.0)
         & df["change_pct"].notna()
         & (df["change_pct"] <= 9.5)
         & (df["change_pct"] > -9.5)
@@ -1274,8 +1275,17 @@ def _fetch_single_stock_metrics(
         ma60 = float(np.mean(closes[-60:]))
 
         ma20_slope_pct = ((ma20 - ma20_prev5) / ma20_prev5) * 100.0 if ma20_prev5 > 0 else 0.0
+        bias20_pct = ((latest_close - ma20) / ma20) * 100.0 if ma20 > 0 else 0.0
         above_ma20 = latest_close > ma20
         ma20_up = ma20 > ma20_prev5
+
+        # Consecutive down days check
+        consec_down = 0
+        for idx_back in range(len(closes) - 1, max(len(closes) - 6, 0), -1):
+            if closes[idx_back] < closes[idx_back - 1]:
+                consec_down += 1
+            else:
+                break
 
         # Multi-day returns
         chg_3d = ((latest_close - float(closes[-4])) / float(closes[-4])) * 100.0
@@ -1329,10 +1339,13 @@ def _fetch_single_stock_metrics(
             "vol_expand_5_20": round(vol_expand_5_20, 2),
             "amount_yi": round(float(row["amount"]) / 1e8, 2),
             "market_cap_yi": round(float(row["total_mv"]) / 1e8, 1),
-            "ma5": ma5,
-            "ma10": ma10,
-            "ma20": ma20,
-            "ma60": ma60,
+            "pe_ttm": round(float(safe_float(row.get("pe_ttm"), 0.0) or 0.0), 1),
+            "ma5": round(ma5, 2),
+            "ma10": round(ma10, 2),
+            "ma20": round(ma20, 2),
+            "ma60": round(ma60, 2),
+            "bias20_pct": round(bias20_pct, 2),
+            "consec_down": consec_down,
             "above_ma20": above_ma20,
             "ma20_up": ma20_up,
             "ma20_slope_pct": ma20_slope_pct,
@@ -1346,7 +1359,135 @@ def _fetch_single_stock_metrics(
         return None
 
 
-def _finalize_stock_output(item: Dict[str, Any], tags: List[str], score: float, cached_ind: Dict[str, str]) -> Dict[str, Any]:
+def compute_recommend_and_risk(
+    m: Dict[str, Any],
+    strategy_key: str,
+    strategy_fit_score: float,
+    sentiment_score: int,
+) -> Dict[str, Any]:
+    """
+    Transparent 0~100 Recommendation Index + Downside Risk Assessment.
+    Balances trend strength, volume-price health, overbought BIAS20 risk-reward,
+    liquidity/valuation safety, and overall market sentiment tailwind.
+    """
+    # 1. Trend Structure (0~30)
+    trend_pts = 8.0
+    if m["above_ma20"]:
+        trend_pts += 8.0
+    if m["ma20_up"]:
+        trend_pts += 6.0
+    if m["above_ma10"]:
+        trend_pts += 5.0
+    if m["price"] > m["ma60"]:
+        trend_pts += 3.0
+
+    # 2. Volume-Price & Strategy Fit (0~25)
+    fit_norm = clamp((strategy_fit_score - 45.0) / 50.0, 0.0, 1.0) * 18.0
+    turn = float(m["turnover_rate"])
+    if 2.0 <= turn <= 12.0:
+        turn_pts = 7.0
+    elif 1.0 <= turn <= 16.0:
+        turn_pts = 4.5
+    elif turn > 22.0:
+        turn_pts = -6.0  # Heavy penalty for ultra-high speculative turnover
+    elif turn > 16.0:
+        turn_pts = 0.0
+    else:
+        turn_pts = 2.5
+    vp_pts = clamp(fit_norm + turn_pts, 0.0, 25.0)
+
+    # 3. Position & Overbought Risk-Reward (0~25)
+    bias20 = float(m["bias20_pct"])
+    wk = float(m["week_change_pct"])
+    if 0.0 <= bias20 <= 8.0:
+        bias_pts = 16.0
+    elif -2.0 <= bias20 < 0.0:
+        bias_pts = 10.0
+    elif 8.0 < bias20 <= 13.0:
+        bias_pts = 11.0
+    elif 13.0 < bias20 <= 18.0:
+        bias_pts = 5.0
+    elif bias20 > 18.0:
+        bias_pts = 0.0  # Severely overbought
+    else:
+        bias_pts = 3.0
+
+    if 0.0 <= wk <= 12.0:
+        wk_pts = 9.0
+    elif -3.0 <= wk < 0.0:
+        wk_pts = 6.0
+    elif 12.0 < wk <= 18.0:
+        wk_pts = 4.0
+    else:
+        wk_pts = 0.0
+    pos_pts = clamp(bias_pts + wk_pts, 0.0, 25.0)
+
+    # 4. Liquidity & Valuation Safety (0~10)
+    liq_pts = 5.0 if m["amount_yi"] >= 5.0 else (3.5 if m["amount_yi"] >= 2.0 else 2.0)
+    pe = float(m.get("pe_ttm") or 0.0)
+    pe_pts = 5.0 if (0 < pe <= 60) else (3.0 if (60 < pe <= 150) else 1.5)
+    safe_pts = liq_pts + pe_pts
+
+    # 5. Market Sentiment Tailwind (0~10)
+    mkt_pts = clamp(sentiment_score / 10.0, 0.0, 10.0)
+
+    raw_total = trend_pts + vp_pts + pos_pts + safe_pts + mkt_pts
+
+    # Extra risk flags & deductions
+    risk_notes: List[str] = []
+    risk_points = 0
+
+    if bias20 > 15.0:
+        risk_notes.append(f"偏离20日线+{bias20:.1f}%，短线超买谨防回调")
+        risk_points += 25
+        raw_total -= 8.0
+    if turn > 18.0:
+        risk_notes.append(f"换手率偏高({turn:.1f}%)，注意资金分歧")
+        risk_points += 30
+        raw_total -= 9.0
+    if wk > 18.0:
+        risk_notes.append(f"近5日大涨+{wk:.1f}%，忌盲目追高")
+        risk_points += 20
+        raw_total -= 6.0
+    if not m["above_ma20"]:
+        risk_notes.append("暂处20日均线下方，上方存在均线压制")
+        risk_points += 35
+        raw_total -= 10.0
+    if m["change_pct"] <= -4.0:
+        risk_notes.append(f"当日跌幅较大({m['change_pct']:.1f}%)，观察止跌企稳")
+        risk_points += 25
+        raw_total -= 6.0
+
+    rec_score = int(round(clamp(raw_total, 15.0, 96.0)))
+
+    if rec_score >= 80:
+        rec_label = "强烈关注"
+    elif rec_score >= 68:
+        rec_label = "值得关注"
+    elif rec_score >= 55:
+        rec_label = "谨慎观察"
+    else:
+        rec_label = "暂不建议"
+
+    risk_level = "high" if risk_points >= 45 else ("medium" if risk_points >= 20 else "low")
+    return {
+        "recommend_score": rec_score,
+        "recommend_label": rec_label,
+        "risk_level": risk_level,
+        "risk_notes": risk_notes[:2],
+        "support_price": round(float(m["ma10"]), 2),
+        "ma20": round(float(m["ma20"]), 2),
+        "bias20_pct": round(bias20, 2),
+    }
+
+
+def _finalize_stock_output(
+    item: Dict[str, Any],
+    tags: List[str],
+    strategy_score: float,
+    rec_info: Dict[str, Any],
+    cached_ind: Dict[str, str],
+) -> Dict[str, Any]:
     industry = lookup_stock_industry(item["code"], cached_ind)
     return {
         "code": item["code"],
@@ -1363,9 +1504,18 @@ def _finalize_stock_output(item: Dict[str, Any], tags: List[str], score: float, 
         "volume_ratio": item["volume_ratio"],
         "amount_yi": item["amount_yi"],
         "market_cap_yi": item["market_cap_yi"],
+        "pe_ttm": item.get("pe_ttm", 0.0),
+        "ma10": item["ma10"],
+        "ma20": item["ma20"],
+        "bias20_pct": rec_info["bias20_pct"],
+        "support_price": rec_info["support_price"],
+        "recommend_score": rec_info["recommend_score"],
+        "recommend_label": rec_info["recommend_label"],
+        "risk_level": rec_info["risk_level"],
+        "risk_notes": rec_info["risk_notes"],
         "tags": tags[:3],
         "sparkline": item["sparkline"],
-        "score": round(score, 1),
+        "score": round(strategy_score, 1),
     }
 
 
@@ -1373,6 +1523,7 @@ def build_three_strategies(
     spot_df: pd.DataFrame,
     code_to_industry: Dict[str, str],
     industry_rank: Dict[str, int],
+    sentiment_score: int = 60,
 ) -> Dict[str, Dict[str, Any]]:
     profitable_codes, reported_codes = fetch_profit_status_sets()
     base_df = filter_base_main_board_universe(spot_df, profitable_codes, reported_codes)
@@ -1402,7 +1553,7 @@ def build_three_strategies(
 
     target_count = 10  # Top 8~12 stocks per strategy
 
-    # Strategy A: 趋势回踩 (Trend Pullback)
+    # Strategy A: 趋势回踩 (Trend Pullback) — enforce healthy turnover <=15% (avoid crowded distribution)
     def score_trend_pullback(m: Dict[str, Any]) -> Tuple[int, float, List[str]]:
         strict = (
             m["bullish_ma"]
@@ -1410,15 +1561,19 @@ def build_three_strategies(
             and (-4.5 <= m["chg_3d"] <= 2.0)
             and (-3.8 <= m["change_pct"] <= 3.0)
             and (m["vol_shrink_ratio"] <= 0.98)
-            and (m["week_change_pct"] <= 14.0)
+            and (m["week_change_pct"] <= 13.0)
+            and (m["turnover_rate"] <= 15.0)
+            and (m["bias20_pct"] <= 12.0)
         )
         relaxed = (
             m["above_ma20"]
             and (-5.5 <= m["chg_3d"] <= 3.5)
             and (-4.5 <= m["change_pct"] <= 4.0)
+            and (m["turnover_rate"] <= 18.0)
         )
         tier = 2 if strict else (1 if relaxed else 0)
         ma10_dist = abs((m["price"] - m["ma10"]) / m["ma10"] * 100.0) if m["ma10"] else 5.0
+        turn_penalty = max(0.0, (m["turnover_rate"] - 14.0) * 1.5)
         score = (
             50.0
             + clamp(m["ma20_slope_pct"] * 4.5, -8.0, 18.0)
@@ -1426,6 +1581,7 @@ def build_three_strategies(
             + clamp(10.0 - ma10_dist * 2.2, 0.0, 10.0)
             + (6.0 if m["above_ma10"] else 0.0)
             + (4.0 if m["price"] > m["ma60"] else 0.0)
+            - turn_penalty
         )
         tags = ["站上20日线"]
         if m["vol_shrink_ratio"] < 0.95:
@@ -1437,57 +1593,64 @@ def build_three_strategies(
         tags.append("净利为正")
         return tier, score, tags
 
-    # Strategy B: 放量启动 (Volume Breakout)
+    # Strategy B: 放量启动 (Volume Breakout) — avoid peak chasing & extreme turnover
     def score_volume_breakout(m: Dict[str, Any]) -> Tuple[int, float, List[str]]:
         strict = (
             m["volume_ratio"] > 1.3
             and m["breaks_20_range"]
             and (1.0 <= m["change_pct"] <= 9.5)
-            and (m["week_change_pct"] < 18.0)
+            and (m["week_change_pct"] <= 16.0)
+            and (m["turnover_rate"] <= 20.0)
+            and (m["bias20_pct"] <= 14.0)
             and m["above_ma20"]
         )
         relaxed = (
             m["volume_ratio"] >= 1.15
             and m["dist_to_20_high_pct"] >= -4.5
             and (0.5 <= m["change_pct"] <= 9.5)
-            and (m["week_change_pct"] < 22.0)
+            and (m["week_change_pct"] <= 20.0)
+            and (m["turnover_rate"] <= 22.0)
         )
         tier = 2 if strict else (1 if relaxed else 0)
+        overheat_pen = max(0.0, (m["bias20_pct"] - 12.0) * 1.8)
         score = (
             48.0
             + clamp((m["volume_ratio"] - 1.0) * 16.0, 0.0, 22.0)
             + clamp((m["dist_to_20_high_pct"] + 3.0) * 3.5, 0.0, 16.0)
             + clamp(m["change_pct"] * 1.8, 0.0, 11.0)
             + (4.0 if m["above_ma20"] and m["ma20_up"] else 0.0)
+            - overheat_pen
         )
         tags = ["温和放量" if m["volume_ratio"] <= 2.8 else "放量突破"]
         tags.append("突破20日高" if m["breaks_20_range"] else "临近前高")
         tags.append("净利为正")
         return tier, score, tags
 
-    # Strategy C: 主线动量 (Mainline Momentum)
+    # Strategy C: 主线动量 (Mainline Momentum) — cap 5d surge <=20% to avoid exhausted parabolic tops
     def score_mainline_momentum(m: Dict[str, Any]) -> Tuple[int, float, List[str]]:
         strict = (
             (3.0 <= m["turnover_rate"] <= 15.0)
-            and (m["week_change_pct"] >= 2.0)
-            and (m["week_change_pct"] <= 28.0)
+            and (2.0 <= m["week_change_pct"] <= 20.0)
+            and (m["bias20_pct"] <= 15.0)
             and m["above_ma20"]
-            and (m["change_pct"] <= 9.5)
+            and (-2.5 <= m["change_pct"] <= 9.5)
         )
         relaxed = (
-            (2.2 <= m["turnover_rate"] <= 18.0)
-            and (m["week_change_pct"] >= 0.0)
+            (2.2 <= m["turnover_rate"] <= 17.0)
+            and (0.0 <= m["week_change_pct"] <= 24.0)
             and (m["change_pct"] <= 9.5)
         )
         tier = 2 if strict else (1 if relaxed else 0)
         ind_bonus = 14.0 if m["ind_rank"] <= 8 else (8.0 if m["ind_rank"] <= 15 else 0.0)
         liq_bonus = clamp(math.log10(max(m["amount_yi"], 1.0)) * 7.0, 0.0, 14.0)
+        overheat_pen = max(0.0, (m["bias20_pct"] - 13.0) * 2.0)
         score = (
             42.0
-            + clamp(m["week_change_pct"] * 2.1, -6.0, 26.0)
+            + clamp(m["week_change_pct"] * 1.9, -6.0, 24.0)
             + ind_bonus
             + liq_bonus
             + (6.0 if 4.0 <= m["turnover_rate"] <= 12.0 else 2.0)
+            - overheat_pen
         )
         tags = ["主线活跃" if m["ind_rank"] <= 15 else "资金活跃"]
         tags.append("换手健康" if 3.0 <= m["turnover_rate"] <= 15.0 else "交投活跃")
@@ -1505,12 +1668,16 @@ def build_three_strategies(
         ranked = []
         for m in enriched:
             tier, sc, tags = scorer(m)
-            ranked.append((tier, sc, tags, m))
-        ranked.sort(key=lambda x: (x[0], x[1]), reverse=True)
+            rec_info = compute_recommend_and_risk(m, key, sc, sentiment_score)
+            ranked.append((tier, rec_info["recommend_score"], sc, tags, rec_info, m))
+        ranked.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
 
         picked_items: List[Dict[str, Any]] = []
-        for tier, sc, tags, m in ranked[:target_count]:
-            picked_items.append(_finalize_stock_output(m, tags, sc, code_to_industry))
+        for tier, _, sc, tags, rec_info, m in ranked[:target_count]:
+            picked_items.append(_finalize_stock_output(m, tags, sc, rec_info, code_to_industry))
+
+        # Sort final picks cleanly by recommend_score descending
+        picked_items.sort(key=lambda s: (s["recommend_score"], s["score"]), reverse=True)
 
         meta = STRATEGY_META[key]
         strategies_output[key] = {
@@ -1522,9 +1689,10 @@ def build_three_strategies(
             "stocks": picked_items,
         }
         logger.info(
-            "Strategy %-18s: selected %d Main-Board stocks (low-price<=10: %d)",
+            "Strategy %-18s: selected %d Main-Board stocks (top rec=%d, low-price<=10=%d)",
             meta["name"],
             len(picked_items),
+            picked_items[0]["recommend_score"] if picked_items else 0,
             sum(1 for s in picked_items if s["price"] <= 10.0),
         )
 
@@ -1663,6 +1831,50 @@ def update_history_and_backtest(
     }
 
 
+def build_market_index_payload(
+    spot_df: pd.DataFrame,
+    a_share_trade_date: str,
+    updated_at: str,
+) -> Dict[str, Any]:
+    """
+    Build a compact full A-share lookup index (data/market_index.json) so the static frontend can:
+      1. Search any A-share by Chinese name or 6-digit code with instant autocomplete
+      2. Sync latest prices & downside risk alerts for all watchlisted stocks (even off-list ones)
+    Row schema: [code, name, price, chg_pct, turnover_rate, amount_yi, pe, market_cap_yi, is_main_board]
+    """
+    rows: List[List[Any]] = []
+    for _, r in spot_df.iterrows():
+        code = str(r.get("代码", "")).strip().zfill(6)
+        name = str(r.get("名称", "")).strip()
+        price = safe_float(r.get("最新价"))
+        if not code or not name or price is None or price <= 0:
+            continue
+        chg = round(safe_float(r.get("涨跌幅"), 0.0) or 0.0, 2)
+        turn = round(safe_float(r.get("换手率"), 0.0) or 0.0, 2)
+        amt_yi = round((safe_float(r.get("成交额"), 0.0) or 0.0) / 1e8, 2)
+        pe = round(safe_float(r.get("市盈率-动态"), 0.0) or 0.0, 1)
+        mv_yi = round((safe_float(r.get("总市值"), 0.0) or 0.0) / 1e8, 1)
+        mb = 1 if is_main_board_code(code) else 0
+        rows.append([code, name, round(price, 2), chg, turn, amt_yi, pe, mv_yi, mb])
+
+    return {
+        "trade_date": a_share_trade_date,
+        "updated_at": updated_at,
+        "count": len(rows),
+        "fields": ["code", "name", "price", "chg", "turn", "amt_yi", "pe", "mv_yi", "mb"],
+        "stocks": rows,
+    }
+
+
+def atomic_write_compact_json(path: Path, payload: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    with tmp_path.open("w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp_path, path)
+    logger.info("Saved compact %s (%d bytes)", path, path.stat().st_size)
+
+
 # ---------------------------------------------------------------------------
 # Main Orchestrator
 # ---------------------------------------------------------------------------
@@ -1738,6 +1950,7 @@ def main() -> None:
                 spot_df=spot_df,
                 code_to_industry=code_to_industry,
                 industry_rank=industry_rank,
+                sentiment_score=int(sentiment.get("score", 60)) if sentiment else 60,
             )
             module_status["strategies"] = "success"
         except Exception as exc:
@@ -1778,6 +1991,9 @@ def main() -> None:
 
     atomic_write_json(LATEST_PATH, latest_payload)
     atomic_write_json(HISTORY_PATH, history_payload)
+    if spot_df is not None and not spot_df.empty:
+        market_index_payload = build_market_index_payload(spot_df, a_share_trade_date, updated_at)
+        atomic_write_compact_json(MARKET_INDEX_PATH, market_index_payload)
     logger.info("=== Update Finished (status=%s, warnings=%d) ===", overall_status, len(warnings))
 
 
