@@ -1,45 +1,45 @@
 {
-  "updated_at": "2026-12-03 08:16",
-  "a_share_trade_date": "2026-12-02",
+  "updated_at": "2026-12-03 19:55",
+  "a_share_trade_date": "2026-12-03",
   "lookback_days": 5,
   "evaluated_dates": [
+    "2026-12-02",
     "2026-12-01",
     "2026-11-30",
     "2026-11-27",
-    "2026-11-26",
-    "2026-11-25"
+    "2026-11-26"
   ],
   "summary": {
     "overall": {
-      "total_count": 46,
-      "win_count": 32,
-      "win_rate": 69.6,
-      "avg_return_pct": 2.72
+      "total_count": 51,
+      "win_count": 25,
+      "win_rate": 49.0,
+      "avg_return_pct": 1.68
     },
     "strategies": {
       "trend_pullback": {
         "key": "trend_pullback",
         "name": "趋势回踩",
         "evaluated_days": 5,
-        "total_count": 16,
-        "win_count": 12,
-        "win_rate": 75.0,
-        "avg_return_pct": 1.72,
+        "total_count": 17,
+        "win_count": 9,
+        "win_rate": 52.9,
+        "avg_return_pct": 0.99,
         "best_pick": {
-          "code": "002463",
-          "name": "沪电股份",
-          "trade_date": "2026-11-25",
-          "return_pct": 6.41
+          "code": "601127",
+          "name": "赛力斯",
+          "trade_date": "2026-11-26",
+          "return_pct": 5.16
         }
       },
       "volume_breakout": {
         "key": "volume_breakout",
         "name": "放量启动",
         "evaluated_days": 5,
-        "total_count": 15,
-        "win_count": 10,
-        "win_rate": 66.7,
-        "avg_return_pct": 3.05,
+        "total_count": 17,
+        "win_count": 8,
+        "win_rate": 47.1,
+        "avg_return_pct": 2.01,
         "best_pick": {
           "code": "600418",
           "name": "江淮汽车",
@@ -51,10 +51,10 @@
         "key": "mainline_momentum",
         "name": "主线动量",
         "evaluated_days": 5,
-        "total_count": 15,
-        "win_count": 10,
-        "win_rate": 66.7,
-        "avg_return_pct": 3.46,
+        "total_count": 17,
+        "win_count": 8,
+        "win_rate": 47.1,
+        "avg_return_pct": 2.04,
         "best_pick": {
           "code": "600745",
           "name": "闻泰科技",
@@ -65,6 +65,318 @@
     }
   },
   "records": [
+    {
+      "trade_date": "2026-12-03",
+      "update_date": "2026-12-03",
+      "picks": {
+        "trend_pullback": [
+          {
+            "code": "601127",
+            "name": "赛力斯",
+            "board": "沪市主板",
+            "industry": "汽车整车",
+            "eastmoney_market": 1,
+            "rec_price": 126.4,
+            "latest_price": 126.4,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002463",
+            "name": "沪电股份",
+            "board": "深市主板",
+            "industry": "元件PCB",
+            "eastmoney_market": 0,
+            "rec_price": 39.85,
+            "latest_price": 39.85,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600089",
+            "name": "特变电工",
+            "board": "沪市主板",
+            "industry": "电网设备",
+            "eastmoney_market": 1,
+            "rec_price": 13.86,
+            "latest_price": 13.86,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601872",
+            "name": "招商轮船",
+            "board": "沪市主板",
+            "industry": "航运港口",
+            "eastmoney_market": 1,
+            "rec_price": 7.64,
+            "latest_price": 7.64,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000425",
+            "name": "徐工机械",
+            "board": "深市主板",
+            "industry": "工程机械",
+            "eastmoney_market": 0,
+            "rec_price": 8.48,
+            "latest_price": 8.48,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600584",
+            "name": "长电科技",
+            "board": "沪市主板",
+            "industry": "半导体",
+            "eastmoney_market": 1,
+            "rec_price": 38.2,
+            "latest_price": 38.2,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002028",
+            "name": "思源电气",
+            "board": "深市主板",
+            "industry": "电网设备",
+            "eastmoney_market": 0,
+            "rec_price": 74.6,
+            "latest_price": 74.6,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601668",
+            "name": "中国建筑",
+            "board": "沪市主板",
+            "industry": "建筑装饰",
+            "eastmoney_market": 1,
+            "rec_price": 6.18,
+            "latest_price": 6.18,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000977",
+            "name": "浪潮信息",
+            "board": "深市主板",
+            "industry": "算力服务器",
+            "eastmoney_market": 0,
+            "rec_price": 48.35,
+            "latest_price": 48.35,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600498",
+            "name": "烽火通信",
+            "board": "沪市主板",
+            "industry": "通信设备",
+            "eastmoney_market": 1,
+            "rec_price": 17.92,
+            "latest_price": 17.92,
+            "return_pct": 0.0
+          }
+        ],
+        "volume_breakout": [
+          {
+            "code": "600418",
+            "name": "江淮汽车",
+            "board": "沪市主板",
+            "industry": "汽车整车",
+            "eastmoney_market": 1,
+            "rec_price": 39.46,
+            "latest_price": 39.46,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002475",
+            "name": "立讯精密",
+            "board": "深市主板",
+            "industry": "消费电子",
+            "eastmoney_market": 0,
+            "rec_price": 42.18,
+            "latest_price": 42.18,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600118",
+            "name": "中国卫星",
+            "board": "沪市主板",
+            "industry": "商业航天",
+            "eastmoney_market": 1,
+            "rec_price": 28.94,
+            "latest_price": 28.94,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000938",
+            "name": "紫光股份",
+            "board": "深市主板",
+            "industry": "算力网络",
+            "eastmoney_market": 0,
+            "rec_price": 26.75,
+            "latest_price": 26.75,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600176",
+            "name": "中国巨石",
+            "board": "沪市主板",
+            "industry": "新材料",
+            "eastmoney_market": 1,
+            "rec_price": 11.96,
+            "latest_price": 11.96,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002156",
+            "name": "通富微电",
+            "board": "深市主板",
+            "industry": "半导体",
+            "eastmoney_market": 0,
+            "rec_price": 29.62,
+            "latest_price": 29.62,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601600",
+            "name": "中国铝业",
+            "board": "沪市主板",
+            "industry": "有色金属",
+            "eastmoney_market": 1,
+            "rec_price": 8.32,
+            "latest_price": 8.32,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000725",
+            "name": "京东方A",
+            "board": "深市主板",
+            "industry": "光学光电子",
+            "eastmoney_market": 0,
+            "rec_price": 4.68,
+            "latest_price": 4.68,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600050",
+            "name": "中国联通",
+            "board": "沪市主板",
+            "industry": "通信服务",
+            "eastmoney_market": 1,
+            "rec_price": 5.84,
+            "latest_price": 5.84,
+            "return_pct": 0.0
+          },
+          {
+            "code": "603986",
+            "name": "兆易创新",
+            "board": "沪市主板",
+            "industry": "半导体",
+            "eastmoney_market": 1,
+            "rec_price": 94.8,
+            "latest_price": 94.8,
+            "return_pct": 0.0
+          }
+        ],
+        "mainline_momentum": [
+          {
+            "code": "002371",
+            "name": "北方华创",
+            "board": "深市主板",
+            "industry": "半导体设备",
+            "eastmoney_market": 0,
+            "rec_price": 418.6,
+            "latest_price": 418.6,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601138",
+            "name": "工业富联",
+            "board": "沪市主板",
+            "industry": "AI硬件",
+            "eastmoney_market": 1,
+            "rec_price": 24.86,
+            "latest_price": 24.86,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002230",
+            "name": "科大讯飞",
+            "board": "深市主板",
+            "industry": "人工智能",
+            "eastmoney_market": 0,
+            "rec_price": 52.4,
+            "latest_price": 52.4,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600745",
+            "name": "闻泰科技",
+            "board": "沪市主板",
+            "industry": "半导体",
+            "eastmoney_market": 1,
+            "rec_price": 43.25,
+            "latest_price": 43.25,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000063",
+            "name": "中兴通讯",
+            "board": "深市主板",
+            "industry": "通信设备",
+            "eastmoney_market": 0,
+            "rec_price": 34.18,
+            "latest_price": 34.18,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600522",
+            "name": "中天科技",
+            "board": "沪市主板",
+            "industry": "光通信",
+            "eastmoney_market": 1,
+            "rec_price": 16.48,
+            "latest_price": 16.48,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002405",
+            "name": "四维图新",
+            "board": "深市主板",
+            "industry": "智能驾驶",
+            "eastmoney_market": 0,
+            "rec_price": 9.86,
+            "latest_price": 9.86,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600487",
+            "name": "亨通光电",
+            "board": "沪市主板",
+            "industry": "光通信",
+            "eastmoney_market": 1,
+            "rec_price": 18.24,
+            "latest_price": 18.24,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000810",
+            "name": "创维数字",
+            "board": "深市主板",
+            "industry": "消费电子",
+            "eastmoney_market": 0,
+            "rec_price": 9.42,
+            "latest_price": 9.42,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601727",
+            "name": "上海电气",
+            "board": "沪市主板",
+            "industry": "高端装备",
+            "eastmoney_market": 1,
+            "rec_price": 7.95,
+            "latest_price": 7.95,
+            "return_pct": 0.0
+          }
+        ]
+      }
+    },
     {
       "trade_date": "2026-12-02",
       "update_date": "2026-12-03",
