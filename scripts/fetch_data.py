@@ -1888,6 +1888,21 @@ def main() -> None:
 
     prev_latest = load_json_safe(LATEST_PATH)
     prev_history = load_json_safe(HISTORY_PATH)
+
+    # Backup cron deduplication: skip redundant run if primary 07:37 cron already succeeded today
+    if (
+        os.environ.get("SKIP_IF_TODAY_SUCCESS", "").lower() == "true"
+        and prev_latest
+        and prev_latest.get("update_date") == update_date
+        and prev_latest.get("status") == "success"
+    ):
+        logger.info(
+            "Backup cron skipped: today (%s) already updated cleanly at %s.",
+            update_date,
+            prev_latest.get("updated_at"),
+        )
+        return
+
     warnings: List[str] = []
     module_status: Dict[str, str] = {}
 

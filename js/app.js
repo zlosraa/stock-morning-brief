@@ -15,6 +15,37 @@
   const STORAGE_KEYS = {
     THEME: 'stock_brief_theme',
     FAVORITES: 'stock_brief_favorites_v1',
+    GH_PAT: 'stock_brief_gh_pat_v1',
+  };
+
+  function detectGithubRepo() {
+    const fallback = { owner: 'zlosraa', repo: 'stock-morning-brief', branch: 'main', workflow: 'daily_update.yml' };
+    try {
+      const host = window.location.hostname || '';
+      const pathParts = (window.location.pathname || '').split('/').filter(Boolean);
+      if (host.endsWith('.github.io') && pathParts.length >= 1) {
+        return {
+          owner: host.replace('.github.io', ''),
+          repo: pathParts[0],
+          branch: 'main',
+          workflow: 'daily_update.yml',
+        };
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
+  const GITHUB_REPO = detectGithubRepo();
+
+  const INDEX_TX_MAP = {
+    sh: 'sh000001',
+    sz: 'sz399001',
+    cyb: 'sz399006',
+    hs300: 'sh000300',
+    hsi: 'hkHSI',
+    ixic: 'usIXIC',
+    spx: 'usINX',
+    dji: 'usDJI',
   };
 
   const STRATEGY_ORDER = ['trend_pullback', 'volume_breakout', 'mainline_momentum'];
@@ -49,6 +80,10 @@
     stockIndexByCode: {},
     liveDataCache: {},     // { [code]: { klineBars, quote, fetchedAt, source } }
     scanningWatchlist: false,
+    isRefreshingLive: false,
+    liveRefreshedAt: null,
+    cloudPolling: false,
+    cloudPollTimer: null,
     currentDiagCode: null,
     usedFileFallback: false,
     toastTimer: null,
@@ -112,6 +147,25 @@
     const m = String(bj.getUTCMonth() + 1).padStart(2, '0');
     const d = String(bj.getUTCDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+  }
+
+  function getBeijingNowStr() {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Shanghai',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(new Date());
+      const get = (t) => parts.find((p) => p.type === t)?.value || '00';
+      return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+    } catch (_) {}
+    const bj = new Date(Date.now() + 8 * 3600 * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${bj.getUTCFullYear()}-${pad(bj.getUTCMonth() + 1)}-${pad(bj.getUTCDate())} ${pad(bj.getUTCHours())}:${pad(bj.getUTCMinutes())}`;
   }
 
   function formatShortDateTime(updatedAt) {
@@ -892,8 +946,11 @@
     const tradeDate = latest.a_share_trade_date || '--';
     const status = latest.status || 'success';
     const warnings = Array.isArray(latest.warnings) ? latest.warnings : [];
-    const isFresh = updateDate === todayBJ;
+    const isCloudToday = updateDate === todayBJ;
+    const isLiveRefreshedToday = Boolean(state.liveRefreshedAt && state.liveRefreshedAt.startsWith(todayBJ));
+    const isFresh = isCloudToday || isLiveRefreshedToday;
     const shortTime = formatShortDateTime(updatedAt);
+    const liveHM = isLiveRefreshedToday ? state.liveRefreshedAt.slice(11, 16) : '';
 
     const headerPill = document.getElementById('header-freshness-pill');
     if (headerPill) {
@@ -901,7 +958,11 @@
       headerPill.classList.toggle('is-stale', !isFresh);
       const txt = headerPill.querySelector('.status-pill-text');
       if (txt) {
-        txt.textContent = isFresh ? '今日已更新' : `非今日(${formatShortDate(updateDate)})`;
+        txt.textContent = isCloudToday
+          ? '今日已更新'
+          : isLiveRefreshedToday
+            ? `实时 ${liveHM}`
+            : `非今日(${formatShortDate(updateDate)})`;
       }
     }
 
@@ -916,17 +977,27 @@
       banner.classList.toggle('is-stale', !isFresh);
     }
     if (label) {
-      label.textContent = isFresh ? '今日已更新' : `非今日数据（上次更新：${shortTime}）`;
+      if (isCloudToday && isLiveRefreshedToday) {
+        label.textContent = `今日已更新 · 实时行情 ${liveHM}`;
+      } else if (isCloudToday) {
+        label.textContent = '今日已更新';
+      } else if (isLiveRefreshedToday) {
+        label.textContent = `已刷新当日实时行情（${liveHM}）`;
+      } else {
+        label.textContent = `非今日数据（上次更新：${shortTime}）`;
+      }
     }
     if (tradeEl) tradeEl.textContent = `A股交易日 ${tradeDate}`;
     if (metaEl) {
-      const statusBadge =
-        status === 'partial'
+      const statusBadge = isLiveRefreshedToday && !isCloudToday
+        ? '<span>指数/个股/自选已实时同步 · 全市场重筛可点右侧云端重算</span>'
+        : status === 'partial'
           ? '<span>状态：部分模块沿用缓存</span>'
           : state.usedFileFallback
             ? '<span>本地直接打开预览模式</span>'
-            : '<span>每日 08:15 自动同步</span>';
-      metaEl.innerHTML = `<span class="tabular">北京时间更新：${escapeHtml(updatedAt)}</span>${statusBadge}`;
+            : '<span>每日 07:37 / 08:33 自动同步</span>';
+      const tsDisplay = isLiveRefreshedToday ? state.liveRefreshedAt : updatedAt;
+      metaEl.innerHTML = `<span class="tabular">北京时间更新：${escapeHtml(tsDisplay)}</span>${statusBadge}`;
     }
     if (warnEl) {
       if (status === 'partial' && warnings.length > 0) {
@@ -1228,7 +1299,7 @@
 
           <div class="stock-perf-col">
             <div class="perf-line">
-              <span class="perf-label">昨日</span>
+              <span class="perf-label">${state.liveRefreshedAt ? '当日' : '昨日'}</span>
               <span class="perf-val tabular color-${dayColor}">${formatSignedPct(stock.change_pct)}</span>
             </div>
             <div class="perf-line">
@@ -2161,23 +2232,565 @@
 
     const retryBtn = document.getElementById('btn-retry-load');
     if (retryBtn) retryBtn.addEventListener('click', () => loadData());
+
+    // Instant Live Refresh Buttons (Top Header + Tab 1 Banner)
+    const headerRefreshBtn = document.getElementById('btn-header-refresh');
+    if (headerRefreshBtn) {
+      headerRefreshBtn.addEventListener('click', () => refreshLiveMarketData());
+    }
+    const instantRefreshBtn = document.getElementById('btn-instant-refresh');
+    if (instantRefreshBtn) {
+      instantRefreshBtn.addEventListener('click', () => refreshLiveMarketData());
+    }
+
+    // Cloud Full Re-Run Modal & GitHub Actions Trigger
+    const cloudBtn = document.getElementById('btn-cloud-update');
+    if (cloudBtn) {
+      cloudBtn.addEventListener('click', () => openCloudModal());
+    }
+    const modalClose = document.getElementById('cloud-modal-close');
+    if (modalClose) {
+      modalClose.addEventListener('click', () => closeCloudModal());
+    }
+    const cloudModal = document.getElementById('cloud-modal');
+    if (cloudModal) {
+      cloudModal.addEventListener('click', (e) => {
+        if (e.target === cloudModal) closeCloudModal();
+      });
+    }
+    const triggerCloudNow = document.getElementById('btn-trigger-cloud-now');
+    if (triggerCloudNow) {
+      triggerCloudNow.addEventListener('click', () => triggerCloudWorkflow());
+    }
+    const saveAndRunBtn = document.getElementById('btn-save-and-run-token');
+    if (saveAndRunBtn) {
+      saveAndRunBtn.addEventListener('click', () => {
+        const input = document.getElementById('gh-token-input');
+        const pat = (input?.value || '').trim();
+        if (pat.length < 15) {
+          showToast('请粘贴有效的 GitHub Personal Access Token');
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEYS.GH_PAT, pat);
+        } catch (_) {}
+        if (input) input.value = '';
+        triggerCloudWorkflow();
+      });
+    }
+    const changeTokenBtn = document.getElementById('btn-change-token');
+    if (changeTokenBtn) {
+      changeTokenBtn.addEventListener('click', () => {
+        document.getElementById('cloud-token-ready')?.classList.add('hidden');
+        document.getElementById('cloud-token-setup')?.classList.remove('hidden');
+      });
+    }
+    const clearTokenBtn = document.getElementById('btn-clear-token');
+    if (clearTokenBtn) {
+      clearTokenBtn.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEYS.GH_PAT);
+        } catch (_) {}
+        showToast('已清除本机保存的 Token');
+        syncCloudModalView();
+      });
+    }
   }
 
   // -------------------------------------------------------------------------
-  // Data Loader (GitHub Pages HTTP Fetch + Local file:// Preview Fallback)
+  // Instant Live Market Refresh (Zero-Config Tencent Batch JSONP + Raw Sync)
   // -------------------------------------------------------------------------
 
-  async function loadData() {
+  function parseTxTimestampToDate(rawTs, fallbackDate) {
+    const s = String(rawTs || '').trim();
+    // Matches "20261204132500" or "2026/12/04 ..." or "2026-12-03 ..."
+    const m1 = s.match(/^(\d{4})(\d{2})(\d{2})/);
+    if (m1) return `${m1[1]}-${m1[2]}-${m1[3]}`;
+    const m2 = s.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+    if (m2) return `${m2[1]}-${m2[2]}-${m2[3]}`;
+    return fallbackDate;
+  }
+
+  async function fetchTencentBatchQuotesJSONP(txSymbols) {
+    const uniq = Array.from(new Set(txSymbols.filter(Boolean)));
+    if (uniq.length === 0) return {};
+
+    const chunkSize = 40;
+    const chunks = [];
+    for (let i = 0; i < uniq.length; i += chunkSize) {
+      chunks.push(uniq.slice(i, i + chunkSize));
+    }
+
+    await Promise.allSettled(
+      chunks.map((ch) =>
+        loadScriptTag(`https://qt.gtimg.cn/q=${ch.join(',')}&_t=${Date.now()}`, 'gbk', 5500)
+      )
+    );
+
+    const parsed = {};
+    uniq.forEach((sym) => {
+      const raw = window[`v_${sym}`];
+      if (typeof raw !== 'string' || !raw.includes('~')) return;
+      const p = raw.split('~');
+      if (p.length < 35) return;
+      const price = Number(p[3]);
+      if (!Number.isFinite(price) || price <= 0) return;
+      const prevClose = Number(p[4]) || price;
+      const change = Number(p[31]);
+      const changePct = Number(p[32]);
+      const amtWan = Number(p[37]) || 0;
+      parsed[sym] = {
+        sym,
+        code: String(p[2] || '').trim(),
+        name: String(p[1] || '').trim(),
+        price,
+        prev_close: prevClose,
+        change: Number.isFinite(change) ? change : Number((price - prevClose).toFixed(2)),
+        change_pct: Number.isFinite(changePct)
+          ? changePct
+          : prevClose > 0
+            ? Number((((price - prevClose) / prevClose) * 100).toFixed(2))
+            : 0,
+        amount_yi: Number((amtWan / 1e4).toFixed(2)),
+        turnover_rate: Number(p[38]) || 0,
+        pe_ttm: Number(p[39]) || 0,
+        market_cap_yi: Number(p[45]) || 0,
+        volume_ratio: p.length > 49 ? Number(p[49]) || 0 : 0,
+        trade_date: parseTxTimestampToDate(p[30], getBeijingTodayStr()),
+      };
+    });
+    return parsed;
+  }
+
+  function setRefreshSpinning(spinning) {
+    const headerBtn = document.getElementById('btn-header-refresh');
+    const instantBtn = document.getElementById('btn-instant-refresh');
+    if (headerBtn) {
+      headerBtn.classList.toggle('is-spinning', spinning);
+      headerBtn.disabled = spinning;
+    }
+    if (instantBtn) {
+      instantBtn.classList.toggle('is-spinning', spinning);
+      instantBtn.disabled = spinning;
+      const span = instantBtn.querySelector('span');
+      if (span) span.textContent = spinning ? '正在刷新行情...' : '更新当日实时数据';
+    }
+  }
+
+  async function trySyncNewerRawJson() {
+    if (window.location.protocol === 'file:') return false;
+    const rawBase = `https://raw.githubusercontent.com/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/${GITHUB_REPO.branch}/data`;
+    const t = Date.now();
+    try {
+      const res = await fetch(`${rawBase}/latest.json?t=${t}`, { cache: 'no-store' });
+      if (!res.ok) return false;
+      const remoteLatest = await res.json();
+      const curTs = String(state.latestData?.updated_at || '');
+      const remTs = String(remoteLatest?.updated_at || '');
+      if (remTs && remTs > curTs) {
+        state.latestData = remoteLatest;
+        const [histRes, mktRes] = await Promise.all([
+          fetch(`${rawBase}/history.json?t=${t}`, { cache: 'no-store' }).catch(() => null),
+          fetch(`${rawBase}/market_index.json?t=${t}`, { cache: 'no-store' }).catch(() => null),
+        ]);
+        if (histRes && histRes.ok) state.historyData = await histRes.json();
+        if (mktRes && mktRes.ok) buildMarketIndex(await mktRes.json(), state.latestData);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  async function refreshLiveMarketData() {
+    if (state.isRefreshingLive || !state.latestData) return;
+    state.isRefreshingLive = true;
+    setRefreshSpinning(true);
+
+    try {
+      // 1. Check if GitHub raw already has a newer full batch JSON than Pages CDN
+      const syncedNewerCloud = await trySyncNewerRawJson();
+
+      // 2. Collect all symbols to live-refresh in one fast batch (8 indices + 30 stocks + watchlist + history)
+      const symbols = Object.values(INDEX_TX_MAP);
+      const stockCodes = new Set();
+
+      STRATEGY_ORDER.forEach((key) => {
+        (state.latestData.strategies?.[key]?.stocks || []).forEach((s) => stockCodes.add(String(s.code).padStart(6, '0')));
+      });
+      Object.keys(state.favorites).forEach((c) => stockCodes.add(String(c).padStart(6, '0')));
+      (state.historyData?.records || []).slice(0, 6).forEach((rec) => {
+        STRATEGY_ORDER.forEach((k) => {
+          (rec.picks?.[k] || []).forEach((item) => stockCodes.add(String(item.code).padStart(6, '0')));
+        });
+      });
+
+      stockCodes.forEach((c) => symbols.push(codeToTxSymbol(c)));
+
+      const quotes = await fetchTencentBatchQuotesJSONP(symbols);
+      const gotCount = Object.keys(quotes).length;
+
+      if (gotCount === 0) {
+        if (syncedNewerCloud) {
+          renderAll();
+          showToast('已拉取云端最新数据！');
+        } else {
+          showToast('实时行情连接超时，请稍后重试');
+        }
+        return;
+      }
+
+      const todayBJ = getBeijingTodayStr();
+
+      // 3. Patch 8 Core Indices with live quotes
+      (state.latestData.indices || []).forEach((idx) => {
+        const sym = INDEX_TX_MAP[idx.id];
+        const q = sym ? quotes[sym] : null;
+        if (!q) return;
+        idx.price = Number(q.price.toFixed(2));
+        idx.change = Number(q.change.toFixed(2));
+        idx.change_pct = Number(q.change_pct.toFixed(2));
+        if (q.trade_date) idx.trade_date = q.trade_date;
+      });
+
+      // Update A-share trade date & Sentiment live telemetry (sh_close, ma20%, nasdaq%, live turnover)
+      const qSh = quotes.sh000001;
+      const qSz = quotes.sz399001;
+      const qIxic = quotes.usIXIC;
+      if (qSh && qSh.trade_date) {
+        state.latestData.a_share_trade_date = qSh.trade_date;
+      }
+      if (state.latestData.sentiment) {
+        const sent = state.latestData.sentiment;
+        if (qSh && qSh.price > 0) {
+          sent.sh_close = Number(qSh.price.toFixed(2));
+          if (sent.sh_ma20 > 0) {
+            sent.sh_vs_ma20_pct = Number((((sent.sh_close - sent.sh_ma20) / sent.sh_ma20) * 100).toFixed(2));
+            sent.above_ma20 = sent.sh_close >= sent.sh_ma20;
+          }
+        }
+        if (qSh && qSz && qSh.amount_yi > 500 && qSz.amount_yi > 500) {
+          sent.total_turnover_yi = Number((qSh.amount_yi + qSz.amount_yi).toFixed(1));
+        }
+        if (qIxic) {
+          sent.nasdaq_change_pct = Number(qIxic.change_pct.toFixed(2));
+        }
+      }
+
+      // 4. Patch all 30 Strategy Stocks + recalculate live price, lot_price, sparkline tail & recommend score
+      STRATEGY_ORDER.forEach((key) => {
+        const stocks = state.latestData.strategies?.[key]?.stocks || [];
+        stocks.forEach((st) => {
+          const sym = codeToTxSymbol(st.code);
+          const q = quotes[sym];
+          if (!q) return;
+          st.price = Number(q.price.toFixed(2));
+          st.lot_price = Math.round(st.price * 100);
+          st.change_pct = Number(q.change_pct.toFixed(2));
+          if (q.turnover_rate > 0) st.turnover_rate = Number(q.turnover_rate.toFixed(2));
+          if (q.amount_yi > 0) st.amount_yi = q.amount_yi;
+          if (q.pe_ttm) st.pe_ttm = q.pe_ttm;
+
+          if (Array.isArray(st.sparkline) && st.sparkline.length >= 2) {
+            if (qSh && qSh.trade_date && qSh.trade_date > (state.latestData.update_date || '') && !st._liveSparkAppended) {
+              st.sparkline = [...st.sparkline.slice(1), st.price];
+              st._liveSparkAppended = true;
+            } else {
+              st.sparkline[st.sparkline.length - 1] = st.price;
+            }
+            const base5 = st.sparkline[Math.max(0, st.sparkline.length - 6)];
+            if (base5 > 0) {
+              st.week_change_pct = Number((((st.price - base5) / base5) * 100).toFixed(2));
+            }
+          }
+          if (st.ma20 > 0) {
+            st.bias20_pct = Number((((st.price - st.ma20) / st.ma20) * 100).toFixed(2));
+          }
+          if (state.marketByCode[st.code]) {
+            state.marketByCode[st.code].price = st.price;
+            state.marketByCode[st.code].chg = st.change_pct;
+            state.marketByCode[st.code].turn = st.turnover_rate;
+          }
+        });
+      });
+
+      // 5. Patch history records & recalculate live 5-day summary
+      if (state.historyData && Array.isArray(state.historyData.records)) {
+        state.historyData.records.forEach((rec) => {
+          STRATEGY_ORDER.forEach((k) => {
+            (rec.picks?.[k] || []).forEach((item) => {
+              const q = quotes[codeToTxSymbol(item.code)];
+              if (q && item.rec_price > 0) {
+                item.latest_price = Number(q.price.toFixed(2));
+                item.return_pct = Number((((item.latest_price - item.rec_price) / item.rec_price) * 100).toFixed(2));
+              }
+            });
+          });
+        });
+
+        const latestTradeDate = state.latestData.a_share_trade_date || todayBJ;
+        const past = state.historyData.records.filter((r) => r.trade_date && r.trade_date < latestTradeDate).slice(0, 5);
+        if (past.length > 0 && state.historyData.summary) {
+          state.historyData.a_share_trade_date = latestTradeDate;
+          state.historyData.evaluated_dates = past.map((r) => r.trade_date);
+          const allRets = [];
+          STRATEGY_ORDER.forEach((k) => {
+            const rets = [];
+            let best = null;
+            past.forEach((r) => {
+              (r.picks?.[k] || []).forEach((item) => {
+                const ret = Number(item.return_pct);
+                if (!Number.isFinite(ret)) return;
+                rets.push(ret);
+                allRets.push(ret);
+                if (!best || ret > best.return_pct) {
+                  best = { code: item.code, name: item.name, trade_date: r.trade_date, return_pct: ret };
+                }
+              });
+            });
+            const sm = state.historyData.summary.strategies?.[k];
+            if (sm && rets.length > 0) {
+              const wins = rets.filter((x) => x > 0).length;
+              sm.evaluated_days = past.length;
+              sm.total_count = rets.length;
+              sm.win_count = wins;
+              sm.win_rate = Number(((wins / rets.length) * 100).toFixed(1));
+              sm.avg_return_pct = Number((meanOf(rets)).toFixed(2));
+              sm.best_pick = best;
+            }
+          });
+          if (allRets.length > 0) {
+            const ovWins = allRets.filter((x) => x > 0).length;
+            state.historyData.summary.overall = {
+              total_count: allRets.length,
+              win_count: ovWins,
+              win_rate: Number(((ovWins / allRets.length) * 100).toFixed(1)),
+              avg_return_pct: Number(meanOf(allRets).toFixed(2)),
+            };
+          }
+        }
+      }
+
+      // 6. Seed live cache quotes for watchlist items so risk alerts update immediately too
+      Object.keys(state.favorites).forEach((code) => {
+        const q = quotes[codeToTxSymbol(code)];
+        if (q) {
+          const prev = state.liveDataCache[code] || {};
+          state.liveDataCache[code] = { ...prev, code, quote: q, hasLive: true, fetchedAt: Date.now() };
+          if (state.marketByCode[code]) {
+            state.marketByCode[code].price = q.price;
+            state.marketByCode[code].chg = q.change_pct;
+            state.marketByCode[code].turn = q.turnover_rate;
+          }
+        }
+      });
+
+      state.liveRefreshedAt = getBeijingNowStr();
+      renderAll();
+      if (Object.keys(state.favorites).length > 0) {
+        scanWatchlistLiveRisks(false);
+      }
+      showToast(`已刷新 ${gotCount} 项当日最新实时行情！`);
+    } catch (err) {
+      showToast(`刷新失败：${err.message || '请稍后重试'}`);
+    } finally {
+      state.isRefreshingLive = false;
+      setRefreshSpinning(false);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Cloud Full Update via GitHub Actions workflow_dispatch API + Live Polling
+  // -------------------------------------------------------------------------
+
+  function getSavedGhToken() {
+    try {
+      return (localStorage.getItem(STORAGE_KEYS.GH_PAT) || '').trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function syncCloudModalView() {
+    const hasToken = Boolean(getSavedGhToken());
+    document.getElementById('cloud-token-ready')?.classList.toggle('hidden', !hasToken);
+    document.getElementById('cloud-token-setup')?.classList.toggle('hidden', hasToken);
+  }
+
+  async function refreshCloudLastRunInfo() {
+    const box = document.getElementById('cloud-modal-last-run');
+    if (!box) return;
+    box.textContent = '正在查询云端最新运行记录...';
+    try {
+      const apiUrl = `https://api.github.com/repos/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/actions/workflows/${GITHUB_REPO.workflow}/runs?per_page=1`;
+      const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const run = data.workflow_runs?.[0];
+      if (!run) {
+        box.textContent = '云端暂无历史运行记录。';
+        return;
+      }
+      const runBJ = new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date(run.created_at));
+      const statusText =
+        run.status === 'completed'
+          ? run.conclusion === 'success'
+            ? '成功 ✓'
+            : `异常 (${run.conclusion})`
+          : run.status === 'in_progress'
+            ? '正在运行中...'
+            : '排队中...';
+      box.innerHTML = `最近一次云端全量更新：<strong>${escapeHtml(runBJ)}</strong> · 状态：<strong>${escapeHtml(statusText)}</strong>（触发方式：${escapeHtml(run.event)}）`;
+    } catch (_) {
+      box.textContent = '暂时无法连接 GitHub API 查询运行记录（请检查网络）。';
+    }
+  }
+
+  function openCloudModal() {
+    const modal = document.getElementById('cloud-modal');
+    if (!modal) return;
+    syncCloudModalView();
+    modal.classList.remove('hidden');
+    refreshCloudLastRunInfo();
+  }
+
+  function closeCloudModal() {
+    document.getElementById('cloud-modal')?.classList.add('hidden');
+  }
+
+  function setCloudBannerStatus(msg, show = true) {
+    const el = document.getElementById('cloud-run-status');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle('hidden', !show);
+  }
+
+  async function triggerCloudWorkflow() {
+    const pat = getSavedGhToken();
+    if (!pat) {
+      syncCloudModalView();
+      return;
+    }
+
+    const triggerTimeMs = Date.now() - 3000;
+    const apiBase = `https://api.github.com/repos/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/actions/workflows/${GITHUB_REPO.workflow}`;
+
+    closeCloudModal();
+    setCloudBannerStatus('☁️ 正在向 GitHub Actions 发送全量更新指令...', true);
+
+    try {
+      const res = await fetch(`${apiBase}/dispatches`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${pat}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ref: GITHUB_REPO.branch }),
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        setCloudBannerStatus('❌ Token 无效或缺少 Actions: Read and write 权限，请点击「云端全量重算」重新配置。', true);
+        showToast('Token 权限不足，请检查配置');
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      showToast('已触发云端全量选股更新，约 1~2 分钟自动刷新');
+      setCloudBannerStatus('☁️ 云端全量选股任务已触发，正在排队等待 GitHub 服务器启动...', true);
+      pollCloudWorkflowRun(triggerTimeMs, pat);
+    } catch (err) {
+      setCloudBannerStatus(`❌ 触发失败：${err.message || '网络连接 GitHub 异常'}`, true);
+    }
+  }
+
+  function pollCloudWorkflowRun(triggerTimeMs, pat) {
+    if (state.cloudPollTimer) clearInterval(state.cloudPollTimer);
+    const startTs = Date.now();
+    const apiUrl = `https://api.github.com/repos/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/actions/workflows/${GITHUB_REPO.workflow}/runs?per_page=3`;
+
+    const checkOnce = async () => {
+      const elapsedSec = Math.round((Date.now() - startTs) / 1000);
+      if (elapsedSec > 360) {
+        clearInterval(state.cloudPollTimer);
+        state.cloudPollTimer = null;
+        setCloudBannerStatus('⏱ 云端任务耗时较长，请稍后点击「更新当日实时数据」拉取最新结果。', true);
+        return;
+      }
+
+      try {
+        const headers = { Accept: 'application/vnd.github+json' };
+        if (pat) headers.Authorization = `Bearer ${pat}`;
+        const res = await fetch(`${apiUrl}&_t=${Date.now()}`, { headers, cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const run = (data.workflow_runs || []).find((r) => new Date(r.created_at).getTime() >= triggerTimeMs);
+
+        if (!run) {
+          setCloudBannerStatus(`☁️ 已提交触发指令，等待云端创建任务（已耗时 ${elapsedSec}s）...`, true);
+          return;
+        }
+        if (run.status === 'queued' || run.status === 'waiting') {
+          setCloudBannerStatus(`☁️ 云端全量选股排队中（已耗时 ${elapsedSec}s）...`, true);
+          return;
+        }
+        if (run.status === 'in_progress') {
+          setCloudBannerStatus(`☁️ 正在云端抓取 5500+ 只 A 股并重算策略与情绪（已耗时 ${elapsedSec}s）...`, true);
+          return;
+        }
+        if (run.status === 'completed') {
+          clearInterval(state.cloudPollTimer);
+          state.cloudPollTimer = null;
+          if (run.conclusion === 'success') {
+            setCloudBannerStatus('✅ 云端全量更新成功！正在直连拉取最新选股与情绪数据...', true);
+            const ok = await loadData({ preferRaw: true });
+            state.liveRefreshedAt = null;
+            renderAll();
+            setCloudBannerStatus(
+              ok ? '✅ 已同步最新云端全量选股与大盘情绪数据！' : '✅ 云端已完成，请稍后刷新页面查看。',
+              true
+            );
+            showToast('云端全量更新完成，页面已刷新！');
+            setTimeout(() => setCloudBannerStatus('', false), 8000);
+          } else {
+            setCloudBannerStatus(`⚠️ 云端任务结束（状态：${run.conclusion}），可前往 GitHub Actions 查看日志。`, true);
+          }
+        }
+      } catch (_) {}
+    };
+
+    state.cloudPollTimer = setInterval(checkOnce, 6000);
+    setTimeout(checkOnce, 3500);
+  }
+
+  // -------------------------------------------------------------------------
+  // Data Loader (GitHub Pages HTTP Fetch + Raw Fallback + Local file:// Preview)
+  // -------------------------------------------------------------------------
+
+  async function loadData(options = {}) {
     const errBanner = document.getElementById('global-error-banner');
     const errMsg = document.getElementById('global-error-msg');
     if (errBanner) errBanner.classList.add('hidden');
 
     const cacheBust = Date.now();
+    const base =
+      options.preferRaw && window.location.protocol !== 'file:'
+        ? `https://raw.githubusercontent.com/${GITHUB_REPO.owner}/${GITHUB_REPO.repo}/${GITHUB_REPO.branch}/data`
+        : './data';
+
     try {
       const [latestRes, historyRes, marketRes] = await Promise.all([
-        fetch(`./data/latest.json?t=${cacheBust}`, { cache: 'no-store' }),
-        fetch(`./data/history.json?t=${cacheBust}`, { cache: 'no-store' }).catch(() => null),
-        fetch(`./data/market_index.json?t=${cacheBust}`, { cache: 'no-store' }).catch(() => null),
+        fetch(`${base}/latest.json?t=${cacheBust}`, { cache: 'no-store' }),
+        fetch(`${base}/history.json?t=${cacheBust}`, { cache: 'no-store' }).catch(() => null),
+        fetch(`${base}/market_index.json?t=${cacheBust}`, { cache: 'no-store' }).catch(() => null),
       ]);
 
       if (!latestRes || !latestRes.ok) {
@@ -2189,6 +2802,7 @@
       buildMarketIndex(marketJson, state.latestData);
       state.usedFileFallback = false;
       renderAll();
+      return true;
     } catch (err) {
       if (window.location.protocol === 'file:' && typeof FILE_PREVIEW_FALLBACK !== 'undefined') {
         state.latestData = FILE_PREVIEW_FALLBACK.latest;
@@ -2196,13 +2810,14 @@
         buildMarketIndex(FILE_PREVIEW_FALLBACK.market_index, state.latestData);
         state.usedFileFallback = true;
         renderAll();
-        return;
+        return true;
       }
 
       if (errBanner) errBanner.classList.remove('hidden');
       if (errMsg) {
         errMsg.textContent = `无法加载 data/latest.json（${err.message || '网络异常'}），请确认文件存在或稍后重试。`;
       }
+      return false;
     }
   }
 

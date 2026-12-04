@@ -2,9 +2,10 @@ name: Daily Stock Morning Brief Update
 
 on:
   schedule:
-    # 北京时间周一至周六 08:15 运行（UTC 00:15），避开整点队列高峰，确保 09:00 前就绪
-    # 周六早间可同步周五 A 股收盘及隔夜美股周五收盘数据
-    - cron: '15 0 * * 1-6'
+    # 主定时：北京时间周一至周六 07:37（UTC 23:37 周日至周五），完全避开 UTC 00:00 全球任务拥堵丢单高峰
+    - cron: '37 23 * * 0-5'
+    # 备用兜底：北京时间周一至周六 08:33（UTC 00:33），若 07:37 已成功更新则秒级跳过，防止漏更
+    - cron: '33 0 * * 1-6'
   workflow_dispatch:
 
 permissions:
@@ -40,6 +41,8 @@ jobs:
           pip install -r scripts/requirements.txt
 
       - name: Fetch market data and run screening strategies
+        env:
+          SKIP_IF_TODAY_SUCCESS: ${{ github.event_name == 'schedule' && github.event.schedule == '33 0 * * 1-6' }}
         run: |
           python scripts/fetch_data.py
 
@@ -57,6 +60,5 @@ jobs:
           COMMIT_TIME=$(date +'%Y-%m-%d %H:%M CST')
           git commit -m "chore(data): update daily morning brief (${COMMIT_TIME})"
 
-          # 若并发存在远端更新则先 rebase 再推送
           git pull --rebase origin "${GITHUB_REF_NAME}" || true
           git push origin "HEAD:${GITHUB_REF_NAME}"

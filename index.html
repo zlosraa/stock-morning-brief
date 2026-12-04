@@ -44,6 +44,12 @@
             <span class="status-dot" aria-hidden="true"></span>
             <span class="status-pill-text">加载中...</span>
           </button>
+          <button type="button" class="icon-btn" id="btn-header-refresh" aria-label="立即更新当日最新行情" title="更新当日最新行情">
+            <svg class="icon-refresh" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </button>
           <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换亮色或暗黑主题" title="切换主题">
             <svg class="icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="4"/>
@@ -82,6 +88,22 @@
           <div class="freshness-meta" id="freshness-meta">
             <span>北京时间更新：--</span>
           </div>
+          <div class="freshness-actions">
+            <button type="button" class="btn-update-primary" id="btn-instant-refresh">
+              <svg class="btn-spin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <polyline points="21 3 21 9 15 9"/>
+              </svg>
+              <span>更新当日实时数据</span>
+            </button>
+            <button type="button" class="btn-update-cloud" id="btn-cloud-update">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+              </svg>
+              <span>云端全量重算</span>
+            </button>
+          </div>
+          <div class="cloud-run-status hidden" id="cloud-run-status" role="status"></div>
           <div class="freshness-warning hidden" id="freshness-warning"></div>
         </div>
 
@@ -386,6 +408,54 @@
         </button>
       </div>
     </nav>
+  </div>
+
+  <!-- Cloud Full Update Modal (GitHub Actions workflow_dispatch) -->
+  <div class="modal-backdrop hidden" id="cloud-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" id="cloud-modal-title">云端全量选股更新</h3>
+          <p class="modal-sub">触发 GitHub Actions 重跑全市场 5500+ 只 A 股选股与情绪打分</p>
+        </div>
+        <button type="button" class="diag-close-btn" id="cloud-modal-close" aria-label="关闭窗口">×</button>
+      </div>
+
+      <div class="modal-status-box" id="cloud-modal-last-run">正在查询云端最新运行记录...</div>
+
+      <!-- Saved Token View -->
+      <div class="cloud-token-ready hidden" id="cloud-token-ready">
+        <p class="modal-hint">已检测到本机保存的 GitHub Token，点击下方按钮可直接在网页内触发云端全量更新并自动刷新页面。</p>
+        <button type="button" class="modal-btn-primary" id="btn-trigger-cloud-now">立即触发云端全量更新（约1~2分钟）</button>
+        <div class="modal-sub-actions">
+          <button type="button" class="text-btn" id="btn-change-token">更换 Token</button>
+          <button type="button" class="text-btn danger" id="btn-clear-token">清除本机 Token</button>
+        </div>
+      </div>
+
+      <!-- Setup Token View -->
+      <div class="cloud-token-setup" id="cloud-token-setup">
+        <div class="modal-option-card">
+          <div class="modal-option-title">方式一：配置一次 Token，以后页内真·一键触发</div>
+          <ol class="modal-steps">
+            <li>点开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" class="inline-link">GitHub Token 创建页 ›</a></li>
+            <li>Repository access 选 <strong>Only select repositories</strong> → <code>stock-morning-brief</code></li>
+            <li>Repository permissions 仅给 <strong>Actions: Read and write</strong>，生成后粘贴到下方（仅存你本机浏览器，不上传服务器）</li>
+          </ol>
+          <div class="token-input-row">
+            <input type="password" id="gh-token-input" class="token-input" placeholder="粘贴 github_pat_... Token" autocomplete="off">
+            <button type="button" class="search-submit-btn" id="btn-save-and-run-token">保存并更新</button>
+          </div>
+        </div>
+
+        <div class="modal-option-card">
+          <div class="modal-option-title">方式二：免配置直接跳转手动点一次</div>
+          <a class="diag-btn-outline" style="width:100%;margin-top:6px" href="https://github.com/zlosraa/stock-morning-brief/actions/workflows/daily_update.yml" target="_blank" rel="noopener noreferrer">
+            打开 GitHub Actions 手动点 Run workflow ›
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Feedback -->
