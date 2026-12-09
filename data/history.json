@@ -1,68 +1,381 @@
 {
-  "updated_at": "2026-12-08 16:32",
-  "a_share_trade_date": "2026-12-08",
+  "updated_at": "2026-12-09 15:54",
+  "a_share_trade_date": "2026-12-09",
   "lookback_days": 5,
   "evaluated_dates": [
+    "2026-12-08",
     "2026-12-07",
     "2026-12-04",
     "2026-12-03"
   ],
   "summary": {
     "overall": {
-      "total_count": 90,
-      "win_count": 51,
-      "win_rate": 56.7,
-      "avg_return_pct": 0.27
+      "total_count": 120,
+      "win_count": 49,
+      "win_rate": 40.8,
+      "avg_return_pct": -0.41
     },
     "strategies": {
       "trend_pullback": {
         "key": "trend_pullback",
         "name": "趋势回踩",
-        "evaluated_days": 3,
-        "total_count": 30,
-        "win_count": 17,
-        "win_rate": 56.7,
-        "avg_return_pct": -0.3,
+        "evaluated_days": 4,
+        "total_count": 40,
+        "win_count": 14,
+        "win_rate": 35.0,
+        "avg_return_pct": -0.32,
         "best_pick": {
           "code": "000700",
           "name": "模塑科技",
           "trade_date": "2026-12-07",
-          "return_pct": 5.32
+          "return_pct": 8.34
         }
       },
       "volume_breakout": {
         "key": "volume_breakout",
         "name": "放量启动",
-        "evaluated_days": 3,
-        "total_count": 30,
-        "win_count": 20,
-        "win_rate": 66.7,
-        "avg_return_pct": 1.13,
+        "evaluated_days": 4,
+        "total_count": 40,
+        "win_count": 21,
+        "win_rate": 52.5,
+        "avg_return_pct": 0.19,
         "best_pick": {
           "code": "600570",
           "name": "恒生电子",
           "trade_date": "2026-12-04",
-          "return_pct": 9.36
+          "return_pct": 10.1
         }
       },
       "mainline_momentum": {
         "key": "mainline_momentum",
         "name": "主线动量",
-        "evaluated_days": 3,
-        "total_count": 30,
+        "evaluated_days": 4,
+        "total_count": 40,
         "win_count": 14,
-        "win_rate": 46.7,
-        "avg_return_pct": -0.01,
+        "win_rate": 35.0,
+        "avg_return_pct": -1.11,
         "best_pick": {
           "code": "603112",
           "name": "华翔股份",
           "trade_date": "2026-12-04",
-          "return_pct": 21.01
+          "return_pct": 25.68
         }
       }
     }
   },
   "records": [
+    {
+      "trade_date": "2026-12-09",
+      "update_date": "2026-12-09",
+      "picks": {
+        "trend_pullback": [
+          {
+            "code": "600919",
+            "name": "江苏银行",
+            "board": "沪市主板",
+            "industry": "城商行Ⅱ",
+            "eastmoney_market": 1,
+            "rec_price": 13.59,
+            "latest_price": 13.59,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601766",
+            "name": "中国中车",
+            "board": "沪市主板",
+            "industry": "轨交设备Ⅱ",
+            "eastmoney_market": 1,
+            "rec_price": 6.84,
+            "latest_price": 6.84,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600015",
+            "name": "华夏银行",
+            "board": "沪市主板",
+            "industry": "股份制银行Ⅱ",
+            "eastmoney_market": 1,
+            "rec_price": 6.81,
+            "latest_price": 6.81,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600519",
+            "name": "贵州茅台",
+            "board": "沪市主板",
+            "industry": "白酒Ⅱ",
+            "eastmoney_market": 1,
+            "rec_price": 1523.0,
+            "latest_price": 1523.0,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002649",
+            "name": "博彦科技",
+            "board": "深市主板",
+            "industry": "IT服务Ⅱ",
+            "eastmoney_market": 0,
+            "rec_price": 9.36,
+            "latest_price": 9.36,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601919",
+            "name": "中远海控",
+            "board": "沪市主板",
+            "industry": "航运港口",
+            "eastmoney_market": 1,
+            "rec_price": 17.82,
+            "latest_price": 17.82,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000938",
+            "name": "紫光股份",
+            "board": "深市主板",
+            "industry": "IT服务Ⅱ",
+            "eastmoney_market": 0,
+            "rec_price": 26.04,
+            "latest_price": 26.04,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601360",
+            "name": "三六零",
+            "board": "沪市主板",
+            "industry": "软件开发",
+            "eastmoney_market": 1,
+            "rec_price": 8.38,
+            "latest_price": 8.38,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600498",
+            "name": "烽火通信",
+            "board": "沪市主板",
+            "industry": "通信设备",
+            "eastmoney_market": 1,
+            "rec_price": 29.66,
+            "latest_price": 29.66,
+            "return_pct": 0.0
+          },
+          {
+            "code": "601869",
+            "name": "长飞光纤",
+            "board": "沪市主板",
+            "industry": "通信设备",
+            "eastmoney_market": 1,
+            "rec_price": 251.9,
+            "latest_price": 251.9,
+            "return_pct": 0.0
+          }
+        ],
+        "volume_breakout": [
+          {
+            "code": "600930",
+            "name": "华电新能",
+            "board": "沪市主板",
+            "industry": "电力",
+            "eastmoney_market": 1,
+            "rec_price": 4.17,
+            "latest_price": 4.17,
+            "return_pct": 0.0
+          },
+          {
+            "code": "603199",
+            "name": "九华旅游",
+            "board": "沪市主板",
+            "industry": "旅游及景区",
+            "eastmoney_market": 1,
+            "rec_price": 36.76,
+            "latest_price": 36.76,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600583",
+            "name": "海油工程",
+            "board": "沪市主板",
+            "industry": "油服工程",
+            "eastmoney_market": 1,
+            "rec_price": 7.1,
+            "latest_price": 7.1,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000039",
+            "name": "中集集团",
+            "board": "深市主板",
+            "industry": "通用设备",
+            "eastmoney_market": 0,
+            "rec_price": 9.88,
+            "latest_price": 9.88,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002648",
+            "name": "卫星化学",
+            "board": "深市主板",
+            "industry": "化学原料",
+            "eastmoney_market": 0,
+            "rec_price": 25.54,
+            "latest_price": 25.54,
+            "return_pct": 0.0
+          },
+          {
+            "code": "603019",
+            "name": "中科曙光",
+            "board": "沪市主板",
+            "industry": "计算机设备",
+            "eastmoney_market": 1,
+            "rec_price": 86.15,
+            "latest_price": 86.15,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002595",
+            "name": "豪迈科技",
+            "board": "深市主板",
+            "industry": "专用设备",
+            "eastmoney_market": 0,
+            "rec_price": 45.54,
+            "latest_price": 45.54,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002825",
+            "name": "纳尔股份",
+            "board": "深市主板",
+            "industry": "塑料",
+            "eastmoney_market": 0,
+            "rec_price": 9.51,
+            "latest_price": 9.51,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600150",
+            "name": "中国船舶",
+            "board": "沪市主板",
+            "industry": "航海装备Ⅱ",
+            "eastmoney_market": 1,
+            "rec_price": 36.67,
+            "latest_price": 36.67,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000997",
+            "name": "新 大 陆",
+            "board": "深市主板",
+            "industry": "计算机设备",
+            "eastmoney_market": 0,
+            "rec_price": 18.26,
+            "latest_price": 18.26,
+            "return_pct": 0.0
+          }
+        ],
+        "mainline_momentum": [
+          {
+            "code": "603019",
+            "name": "中科曙光",
+            "board": "沪市主板",
+            "industry": "计算机设备",
+            "eastmoney_market": 1,
+            "rec_price": 86.15,
+            "latest_price": 86.15,
+            "return_pct": 0.0
+          },
+          {
+            "code": "603199",
+            "name": "九华旅游",
+            "board": "沪市主板",
+            "industry": "旅游及景区",
+            "eastmoney_market": 1,
+            "rec_price": 36.76,
+            "latest_price": 36.76,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600776",
+            "name": "东方通信",
+            "board": "沪市主板",
+            "industry": "通信设备",
+            "eastmoney_market": 1,
+            "rec_price": 11.82,
+            "latest_price": 11.82,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600930",
+            "name": "华电新能",
+            "board": "沪市主板",
+            "industry": "电力",
+            "eastmoney_market": 1,
+            "rec_price": 4.17,
+            "latest_price": 4.17,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002825",
+            "name": "纳尔股份",
+            "board": "深市主板",
+            "industry": "塑料",
+            "eastmoney_market": 0,
+            "rec_price": 9.51,
+            "latest_price": 9.51,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002033",
+            "name": "丽江股份",
+            "board": "深市主板",
+            "industry": "旅游及景区",
+            "eastmoney_market": 0,
+            "rec_price": 8.55,
+            "latest_price": 8.55,
+            "return_pct": 0.0
+          },
+          {
+            "code": "002557",
+            "name": "洽洽食品",
+            "board": "深市主板",
+            "industry": "休闲食品",
+            "eastmoney_market": 0,
+            "rec_price": 22.19,
+            "latest_price": 22.19,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000948",
+            "name": "南天信息",
+            "board": "深市主板",
+            "industry": "软件开发",
+            "eastmoney_market": 0,
+            "rec_price": 13.93,
+            "latest_price": 13.93,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600895",
+            "name": "张江高科",
+            "board": "沪市主板",
+            "industry": "房地产开发",
+            "eastmoney_market": 1,
+            "rec_price": 30.02,
+            "latest_price": 30.02,
+            "return_pct": 0.0
+          },
+          {
+            "code": "000700",
+            "name": "模塑科技",
+            "board": "深市主板",
+            "industry": "汽车零部件",
+            "eastmoney_market": 0,
+            "rec_price": 17.53,
+            "latest_price": 17.53,
+            "return_pct": 0.0
+          }
+        ]
+      }
+    },
     {
       "trade_date": "2026-12-08",
       "update_date": "2026-12-08",
@@ -75,8 +388,8 @@
             "industry": "光学光电子",
             "eastmoney_market": 0,
             "rec_price": 4.95,
-            "latest_price": 4.95,
-            "return_pct": 0.0
+            "latest_price": 4.89,
+            "return_pct": -1.21
           },
           {
             "code": "600895",
@@ -85,8 +398,8 @@
             "industry": "房地产开发",
             "eastmoney_market": 1,
             "rec_price": 28.0,
-            "latest_price": 28.0,
-            "return_pct": 0.0
+            "latest_price": 30.02,
+            "return_pct": 7.21
           },
           {
             "code": "600619",
@@ -95,8 +408,8 @@
             "industry": "家电零部件Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 15.33,
-            "latest_price": 15.33,
-            "return_pct": 0.0
+            "latest_price": 15.6,
+            "return_pct": 1.76
           },
           {
             "code": "601169",
@@ -105,8 +418,8 @@
             "industry": "城商行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 6.21,
-            "latest_price": 6.21,
-            "return_pct": 0.0
+            "latest_price": 6.2,
+            "return_pct": -0.16
           },
           {
             "code": "600919",
@@ -115,8 +428,8 @@
             "industry": "城商行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 13.63,
-            "latest_price": 13.63,
-            "return_pct": 0.0
+            "latest_price": 13.59,
+            "return_pct": -0.29
           },
           {
             "code": "000001",
@@ -125,8 +438,8 @@
             "industry": "股份制银行Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 12.19,
-            "latest_price": 12.19,
-            "return_pct": 0.0
+            "latest_price": 12.08,
+            "return_pct": -0.9
           },
           {
             "code": "601919",
@@ -135,8 +448,8 @@
             "industry": "航运港口",
             "eastmoney_market": 1,
             "rec_price": 18.13,
-            "latest_price": 18.13,
-            "return_pct": 0.0
+            "latest_price": 17.82,
+            "return_pct": -1.71
           },
           {
             "code": "603019",
@@ -145,8 +458,8 @@
             "industry": "计算机设备",
             "eastmoney_market": 1,
             "rec_price": 82.65,
-            "latest_price": 82.65,
-            "return_pct": 0.0
+            "latest_price": 86.15,
+            "return_pct": 4.23
           },
           {
             "code": "001232",
@@ -155,8 +468,8 @@
             "industry": "元件",
             "eastmoney_market": 0,
             "rec_price": 171.1,
-            "latest_price": 171.1,
-            "return_pct": 0.0
+            "latest_price": 169.8,
+            "return_pct": -0.76
           },
           {
             "code": "601318",
@@ -165,8 +478,8 @@
             "industry": "保险Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 55.9,
-            "latest_price": 55.9,
-            "return_pct": 0.0
+            "latest_price": 55.0,
+            "return_pct": -1.61
           }
         ],
         "volume_breakout": [
@@ -177,8 +490,8 @@
             "industry": "塑料",
             "eastmoney_market": 0,
             "rec_price": 9.41,
-            "latest_price": 9.41,
-            "return_pct": 0.0
+            "latest_price": 9.51,
+            "return_pct": 1.06
           },
           {
             "code": "603355",
@@ -187,8 +500,8 @@
             "industry": "小家电",
             "eastmoney_market": 1,
             "rec_price": 36.35,
-            "latest_price": 36.35,
-            "return_pct": 0.0
+            "latest_price": 37.0,
+            "return_pct": 1.79
           },
           {
             "code": "600988",
@@ -197,8 +510,8 @@
             "industry": "贵金属",
             "eastmoney_market": 1,
             "rec_price": 40.5,
-            "latest_price": 40.5,
-            "return_pct": 0.0
+            "latest_price": 40.2,
+            "return_pct": -0.74
           },
           {
             "code": "603259",
@@ -207,8 +520,8 @@
             "industry": "医疗服务",
             "eastmoney_market": 1,
             "rec_price": 155.92,
-            "latest_price": 155.92,
-            "return_pct": 0.0
+            "latest_price": 149.66,
+            "return_pct": -4.01
           },
           {
             "code": "601727",
@@ -217,8 +530,8 @@
             "industry": "其他电源设备Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 6.42,
-            "latest_price": 6.42,
-            "return_pct": 0.0
+            "latest_price": 6.24,
+            "return_pct": -2.8
           },
           {
             "code": "605222",
@@ -227,8 +540,8 @@
             "industry": "电网设备",
             "eastmoney_market": 1,
             "rec_price": 21.15,
-            "latest_price": 21.15,
-            "return_pct": 0.0
+            "latest_price": 21.01,
+            "return_pct": -0.66
           },
           {
             "code": "600479",
@@ -237,8 +550,8 @@
             "industry": "中药Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 10.98,
-            "latest_price": 10.98,
-            "return_pct": 0.0
+            "latest_price": 10.73,
+            "return_pct": -2.28
           },
           {
             "code": "600256",
@@ -247,8 +560,8 @@
             "industry": "炼化及贸易",
             "eastmoney_market": 1,
             "rec_price": 7.09,
-            "latest_price": 7.09,
-            "return_pct": 0.0
+            "latest_price": 7.24,
+            "return_pct": 2.12
           },
           {
             "code": "600882",
@@ -257,8 +570,8 @@
             "industry": "饮料乳品",
             "eastmoney_market": 1,
             "rec_price": 21.34,
-            "latest_price": 21.34,
-            "return_pct": 0.0
+            "latest_price": 20.88,
+            "return_pct": -2.16
           },
           {
             "code": "002457",
@@ -267,8 +580,8 @@
             "industry": "装修建材",
             "eastmoney_market": 0,
             "rec_price": 10.37,
-            "latest_price": 10.37,
-            "return_pct": 0.0
+            "latest_price": 10.17,
+            "return_pct": -1.93
           }
         ],
         "mainline_momentum": [
@@ -279,8 +592,8 @@
             "industry": "房地产开发",
             "eastmoney_market": 1,
             "rec_price": 28.0,
-            "latest_price": 28.0,
-            "return_pct": 0.0
+            "latest_price": 30.02,
+            "return_pct": 7.21
           },
           {
             "code": "000603",
@@ -289,8 +602,8 @@
             "industry": "工业金属",
             "eastmoney_market": 0,
             "rec_price": 27.8,
-            "latest_price": 27.8,
-            "return_pct": 0.0
+            "latest_price": 27.17,
+            "return_pct": -2.27
           },
           {
             "code": "000426",
@@ -299,8 +612,8 @@
             "industry": "工业金属",
             "eastmoney_market": 0,
             "rec_price": 22.09,
-            "latest_price": 22.09,
-            "return_pct": 0.0
+            "latest_price": 21.52,
+            "return_pct": -2.58
           },
           {
             "code": "000938",
@@ -309,8 +622,8 @@
             "industry": "IT服务Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 26.05,
-            "latest_price": 26.05,
-            "return_pct": 0.0
+            "latest_price": 26.04,
+            "return_pct": -0.04
           },
           {
             "code": "002155",
@@ -319,8 +632,8 @@
             "industry": "贵金属",
             "eastmoney_market": 0,
             "rec_price": 18.61,
-            "latest_price": 18.61,
-            "return_pct": 0.0
+            "latest_price": 18.27,
+            "return_pct": -1.83
           },
           {
             "code": "600988",
@@ -329,8 +642,8 @@
             "industry": "贵金属",
             "eastmoney_market": 1,
             "rec_price": 40.5,
-            "latest_price": 40.5,
-            "return_pct": 0.0
+            "latest_price": 40.2,
+            "return_pct": -0.74
           },
           {
             "code": "600961",
@@ -339,8 +652,8 @@
             "industry": "工业金属",
             "eastmoney_market": 1,
             "rec_price": 17.31,
-            "latest_price": 17.31,
-            "return_pct": 0.0
+            "latest_price": 16.7,
+            "return_pct": -3.52
           },
           {
             "code": "603088",
@@ -349,8 +662,8 @@
             "industry": "通用设备",
             "eastmoney_market": 1,
             "rec_price": 9.43,
-            "latest_price": 9.43,
-            "return_pct": 0.0
+            "latest_price": 9.58,
+            "return_pct": 1.59
           },
           {
             "code": "002111",
@@ -359,8 +672,8 @@
             "industry": "航空装备Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 7.75,
-            "latest_price": 7.75,
-            "return_pct": 0.0
+            "latest_price": 7.51,
+            "return_pct": -3.1
           },
           {
             "code": "002396",
@@ -369,8 +682,8 @@
             "industry": "通信设备",
             "eastmoney_market": 0,
             "rec_price": 25.3,
-            "latest_price": 25.3,
-            "return_pct": 0.0
+            "latest_price": 25.42,
+            "return_pct": 0.47
           }
         ]
       }
@@ -387,8 +700,8 @@
             "industry": "电网设备",
             "eastmoney_market": 0,
             "rec_price": 11.39,
-            "latest_price": 11.54,
-            "return_pct": 1.32
+            "latest_price": 11.45,
+            "return_pct": 0.53
           },
           {
             "code": "601328",
@@ -397,8 +710,8 @@
             "industry": "国有大型银行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 8.93,
-            "latest_price": 8.76,
-            "return_pct": -1.9
+            "latest_price": 8.69,
+            "return_pct": -2.69
           },
           {
             "code": "601169",
@@ -407,8 +720,8 @@
             "industry": "城商行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 6.2,
-            "latest_price": 6.21,
-            "return_pct": 0.16
+            "latest_price": 6.2,
+            "return_pct": 0.0
           },
           {
             "code": "601985",
@@ -417,8 +730,8 @@
             "industry": "电力",
             "eastmoney_market": 1,
             "rec_price": 9.89,
-            "latest_price": 9.82,
-            "return_pct": -0.71
+            "latest_price": 9.74,
+            "return_pct": -1.52
           },
           {
             "code": "000700",
@@ -427,8 +740,8 @@
             "industry": "汽车零部件",
             "eastmoney_market": 0,
             "rec_price": 16.18,
-            "latest_price": 17.04,
-            "return_pct": 5.32
+            "latest_price": 17.53,
+            "return_pct": 8.34
           },
           {
             "code": "603019",
@@ -437,8 +750,8 @@
             "industry": "计算机设备",
             "eastmoney_market": 1,
             "rec_price": 81.08,
-            "latest_price": 82.65,
-            "return_pct": 1.94
+            "latest_price": 86.15,
+            "return_pct": 6.25
           },
           {
             "code": "601318",
@@ -447,8 +760,8 @@
             "industry": "保险Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 55.3,
-            "latest_price": 55.9,
-            "return_pct": 1.08
+            "latest_price": 55.0,
+            "return_pct": -0.54
           },
           {
             "code": "600795",
@@ -457,8 +770,8 @@
             "industry": "电力",
             "eastmoney_market": 1,
             "rec_price": 5.52,
-            "latest_price": 5.45,
-            "return_pct": -1.27
+            "latest_price": 5.41,
+            "return_pct": -1.99
           },
           {
             "code": "001298",
@@ -467,8 +780,8 @@
             "industry": "其他电子Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 15.51,
-            "latest_price": 15.55,
-            "return_pct": 0.26
+            "latest_price": 15.68,
+            "return_pct": 1.1
           },
           {
             "code": "600150",
@@ -477,8 +790,8 @@
             "industry": "航海装备Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 35.65,
-            "latest_price": 35.95,
-            "return_pct": 0.84
+            "latest_price": 36.67,
+            "return_pct": 2.86
           }
         ],
         "volume_breakout": [
@@ -489,8 +802,8 @@
             "industry": "医药商业",
             "eastmoney_market": 1,
             "rec_price": 15.78,
-            "latest_price": 16.26,
-            "return_pct": 3.04
+            "latest_price": 16.34,
+            "return_pct": 3.55
           },
           {
             "code": "002286",
@@ -499,8 +812,8 @@
             "industry": "农产品加工",
             "eastmoney_market": 0,
             "rec_price": 9.45,
-            "latest_price": 10.08,
-            "return_pct": 6.67
+            "latest_price": 9.07,
+            "return_pct": -4.02
           },
           {
             "code": "600583",
@@ -509,8 +822,8 @@
             "industry": "油服工程",
             "eastmoney_market": 1,
             "rec_price": 6.68,
-            "latest_price": 6.72,
-            "return_pct": 0.6
+            "latest_price": 7.1,
+            "return_pct": 6.29
           },
           {
             "code": "000729",
@@ -519,8 +832,8 @@
             "industry": "非白酒",
             "eastmoney_market": 0,
             "rec_price": 12.21,
-            "latest_price": 12.59,
-            "return_pct": 3.11
+            "latest_price": 12.48,
+            "return_pct": 2.21
           },
           {
             "code": "002570",
@@ -529,8 +842,8 @@
             "industry": "饮料乳品",
             "eastmoney_market": 0,
             "rec_price": 4.59,
-            "latest_price": 4.55,
-            "return_pct": -0.87
+            "latest_price": 4.39,
+            "return_pct": -4.36
           },
           {
             "code": "003816",
@@ -539,8 +852,8 @@
             "industry": "电力",
             "eastmoney_market": 0,
             "rec_price": 4.84,
-            "latest_price": 4.86,
-            "return_pct": 0.41
+            "latest_price": 4.88,
+            "return_pct": 0.83
           },
           {
             "code": "002946",
@@ -549,8 +862,8 @@
             "industry": "饮料乳品",
             "eastmoney_market": 0,
             "rec_price": 18.64,
-            "latest_price": 19.1,
-            "return_pct": 2.47
+            "latest_price": 18.79,
+            "return_pct": 0.8
           },
           {
             "code": "600132",
@@ -559,8 +872,8 @@
             "industry": "非白酒",
             "eastmoney_market": 1,
             "rec_price": 44.03,
-            "latest_price": 43.51,
-            "return_pct": -1.18
+            "latest_price": 43.59,
+            "return_pct": -1.0
           },
           {
             "code": "600968",
@@ -569,8 +882,8 @@
             "industry": "油服工程",
             "eastmoney_market": 1,
             "rec_price": 4.44,
-            "latest_price": 4.47,
-            "return_pct": 0.68
+            "latest_price": 4.57,
+            "return_pct": 2.93
           },
           {
             "code": "002003",
@@ -579,8 +892,8 @@
             "industry": "纺织制造",
             "eastmoney_market": 0,
             "rec_price": 13.35,
-            "latest_price": 13.45,
-            "return_pct": 0.75
+            "latest_price": 12.92,
+            "return_pct": -3.22
           }
         ],
         "mainline_momentum": [
@@ -591,8 +904,8 @@
             "industry": "农产品加工",
             "eastmoney_market": 0,
             "rec_price": 9.45,
-            "latest_price": 10.08,
-            "return_pct": 6.67
+            "latest_price": 9.07,
+            "return_pct": -4.02
           },
           {
             "code": "603883",
@@ -601,8 +914,8 @@
             "industry": "医药商业",
             "eastmoney_market": 1,
             "rec_price": 15.78,
-            "latest_price": 16.26,
-            "return_pct": 3.04
+            "latest_price": 16.34,
+            "return_pct": 3.55
           },
           {
             "code": "002570",
@@ -611,8 +924,8 @@
             "industry": "饮料乳品",
             "eastmoney_market": 0,
             "rec_price": 4.59,
-            "latest_price": 4.55,
-            "return_pct": -0.87
+            "latest_price": 4.39,
+            "return_pct": -4.36
           },
           {
             "code": "601789",
@@ -621,8 +934,8 @@
             "industry": "房屋建设Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 4.0,
-            "latest_price": 3.97,
-            "return_pct": -0.75
+            "latest_price": 3.84,
+            "return_pct": -4.0
           },
           {
             "code": "002324",
@@ -631,8 +944,8 @@
             "industry": "塑料",
             "eastmoney_market": 0,
             "rec_price": 8.45,
-            "latest_price": 8.27,
-            "return_pct": -2.13
+            "latest_price": 8.16,
+            "return_pct": -3.43
           },
           {
             "code": "600059",
@@ -641,8 +954,8 @@
             "industry": "非白酒",
             "eastmoney_market": 1,
             "rec_price": 8.39,
-            "latest_price": 9.23,
-            "return_pct": 10.01
+            "latest_price": 8.82,
+            "return_pct": 5.13
           },
           {
             "code": "600980",
@@ -651,8 +964,8 @@
             "industry": "专用设备",
             "eastmoney_market": 1,
             "rec_price": 17.6,
-            "latest_price": 17.67,
-            "return_pct": 0.4
+            "latest_price": 17.23,
+            "return_pct": -2.1
           },
           {
             "code": "002396",
@@ -661,8 +974,8 @@
             "industry": "通信设备",
             "eastmoney_market": 0,
             "rec_price": 25.29,
-            "latest_price": 25.3,
-            "return_pct": 0.04
+            "latest_price": 25.42,
+            "return_pct": 0.51
           },
           {
             "code": "002959",
@@ -671,8 +984,8 @@
             "industry": "小家电",
             "eastmoney_market": 0,
             "rec_price": 39.9,
-            "latest_price": 41.8,
-            "return_pct": 4.76
+            "latest_price": 39.3,
+            "return_pct": -1.5
           },
           {
             "code": "603711",
@@ -681,8 +994,8 @@
             "industry": "饮料乳品",
             "eastmoney_market": 1,
             "rec_price": 10.95,
-            "latest_price": 11.78,
-            "return_pct": 7.58
+            "latest_price": 12.05,
+            "return_pct": 10.05
           }
         ]
       }
@@ -699,8 +1012,8 @@
             "industry": "元件",
             "eastmoney_market": 1,
             "rec_price": 38.39,
-            "latest_price": 36.58,
-            "return_pct": -4.71
+            "latest_price": 36.06,
+            "return_pct": -6.07
           },
           {
             "code": "601169",
@@ -709,8 +1022,8 @@
             "industry": "城商行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 6.24,
-            "latest_price": 6.21,
-            "return_pct": -0.48
+            "latest_price": 6.2,
+            "return_pct": -0.64
           },
           {
             "code": "600887",
@@ -719,8 +1032,8 @@
             "industry": "饮料乳品",
             "eastmoney_market": 1,
             "rec_price": 33.39,
-            "latest_price": 34.6,
-            "return_pct": 3.62
+            "latest_price": 34.41,
+            "return_pct": 3.05
           },
           {
             "code": "601009",
@@ -729,8 +1042,8 @@
             "industry": "城商行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 13.32,
-            "latest_price": 13.31,
-            "return_pct": -0.08
+            "latest_price": 13.2,
+            "return_pct": -0.9
           },
           {
             "code": "600919",
@@ -739,8 +1052,8 @@
             "industry": "城商行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 13.79,
-            "latest_price": 13.63,
-            "return_pct": -1.16
+            "latest_price": 13.59,
+            "return_pct": -1.45
           },
           {
             "code": "601318",
@@ -749,8 +1062,8 @@
             "industry": "保险Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 55.13,
-            "latest_price": 55.9,
-            "return_pct": 1.4
+            "latest_price": 55.0,
+            "return_pct": -0.24
           },
           {
             "code": "600066",
@@ -759,8 +1072,8 @@
             "industry": "商用车",
             "eastmoney_market": 1,
             "rec_price": 31.67,
-            "latest_price": 31.5,
-            "return_pct": -0.54
+            "latest_price": 31.94,
+            "return_pct": 0.85
           },
           {
             "code": "601766",
@@ -769,8 +1082,8 @@
             "industry": "轨交设备Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 6.75,
-            "latest_price": 6.87,
-            "return_pct": 1.78
+            "latest_price": 6.84,
+            "return_pct": 1.33
           },
           {
             "code": "600926",
@@ -779,8 +1092,8 @@
             "industry": "城商行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 17.89,
-            "latest_price": 17.94,
-            "return_pct": 0.28
+            "latest_price": 17.86,
+            "return_pct": -0.17
           },
           {
             "code": "601658",
@@ -789,8 +1102,8 @@
             "industry": "国有大型银行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 5.89,
-            "latest_price": 5.78,
-            "return_pct": -1.87
+            "latest_price": 5.75,
+            "return_pct": -2.38
           }
         ],
         "volume_breakout": [
@@ -801,8 +1114,8 @@
             "industry": "中药Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 27.19,
-            "latest_price": 27.26,
-            "return_pct": 0.26
+            "latest_price": 27.03,
+            "return_pct": -0.59
           },
           {
             "code": "600600",
@@ -811,8 +1124,8 @@
             "industry": "非白酒",
             "eastmoney_market": 1,
             "rec_price": 57.0,
-            "latest_price": 58.8,
-            "return_pct": 3.16
+            "latest_price": 58.83,
+            "return_pct": 3.21
           },
           {
             "code": "600285",
@@ -821,8 +1134,8 @@
             "industry": "中药Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 24.6,
-            "latest_price": 25.96,
-            "return_pct": 5.53
+            "latest_price": 25.82,
+            "return_pct": 4.96
           },
           {
             "code": "600570",
@@ -831,8 +1144,8 @@
             "industry": "软件开发",
             "eastmoney_market": 1,
             "rec_price": 21.48,
-            "latest_price": 23.49,
-            "return_pct": 9.36
+            "latest_price": 23.65,
+            "return_pct": 10.1
           },
           {
             "code": "000568",
@@ -841,8 +1154,8 @@
             "industry": "白酒Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 84.84,
-            "latest_price": 87.83,
-            "return_pct": 3.52
+            "latest_price": 88.25,
+            "return_pct": 4.02
           },
           {
             "code": "603233",
@@ -851,8 +1164,8 @@
             "industry": "医药商业",
             "eastmoney_market": 1,
             "rec_price": 21.99,
-            "latest_price": 23.0,
-            "return_pct": 4.59
+            "latest_price": 23.67,
+            "return_pct": 7.64
           },
           {
             "code": "600132",
@@ -861,8 +1174,8 @@
             "industry": "非白酒",
             "eastmoney_market": 1,
             "rec_price": 41.36,
-            "latest_price": 43.51,
-            "return_pct": 5.2
+            "latest_price": 43.59,
+            "return_pct": 5.39
           },
           {
             "code": "002011",
@@ -871,8 +1184,8 @@
             "industry": "家电零部件Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 12.52,
-            "latest_price": 12.73,
-            "return_pct": 1.68
+            "latest_price": 12.74,
+            "return_pct": 1.76
           },
           {
             "code": "600519",
@@ -881,8 +1194,8 @@
             "industry": "白酒Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 1513.0,
-            "latest_price": 1502.0,
-            "return_pct": -0.73
+            "latest_price": 1523.0,
+            "return_pct": 0.66
           },
           {
             "code": "000729",
@@ -891,8 +1204,8 @@
             "industry": "非白酒",
             "eastmoney_market": 0,
             "rec_price": 11.72,
-            "latest_price": 12.59,
-            "return_pct": 7.42
+            "latest_price": 12.48,
+            "return_pct": 6.48
           }
         ],
         "mainline_momentum": [
@@ -903,8 +1216,8 @@
             "industry": "半导体",
             "eastmoney_market": 0,
             "rec_price": 53.65,
-            "latest_price": 53.15,
-            "return_pct": -0.93
+            "latest_price": 53.0,
+            "return_pct": -1.21
           },
           {
             "code": "603893",
@@ -913,8 +1226,8 @@
             "industry": "半导体",
             "eastmoney_market": 1,
             "rec_price": 224.8,
-            "latest_price": 243.06,
-            "return_pct": 8.12
+            "latest_price": 221.02,
+            "return_pct": -1.68
           },
           {
             "code": "603297",
@@ -923,8 +1236,8 @@
             "industry": "光学光电子",
             "eastmoney_market": 1,
             "rec_price": 106.1,
-            "latest_price": 98.38,
-            "return_pct": -7.28
+            "latest_price": 101.8,
+            "return_pct": -4.05
           },
           {
             "code": "600993",
@@ -933,8 +1246,8 @@
             "industry": "中药Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 27.19,
-            "latest_price": 27.26,
-            "return_pct": 0.26
+            "latest_price": 27.03,
+            "return_pct": -0.59
           },
           {
             "code": "001221",
@@ -943,8 +1256,8 @@
             "industry": "家居用品",
             "eastmoney_market": 0,
             "rec_price": 35.08,
-            "latest_price": 38.04,
-            "return_pct": 8.44
+            "latest_price": 37.52,
+            "return_pct": 6.96
           },
           {
             "code": "600776",
@@ -953,8 +1266,8 @@
             "industry": "通信设备",
             "eastmoney_market": 1,
             "rec_price": 11.42,
-            "latest_price": 11.2,
-            "return_pct": -1.93
+            "latest_price": 11.82,
+            "return_pct": 3.5
           },
           {
             "code": "600570",
@@ -963,8 +1276,8 @@
             "industry": "软件开发",
             "eastmoney_market": 1,
             "rec_price": 21.48,
-            "latest_price": 23.49,
-            "return_pct": 9.36
+            "latest_price": 23.65,
+            "return_pct": 10.1
           },
           {
             "code": "002472",
@@ -973,8 +1286,8 @@
             "industry": "汽车零部件",
             "eastmoney_market": 0,
             "rec_price": 40.92,
-            "latest_price": 40.69,
-            "return_pct": -0.56
+            "latest_price": 41.84,
+            "return_pct": 2.25
           },
           {
             "code": "002011",
@@ -983,8 +1296,8 @@
             "industry": "家电零部件Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 12.52,
-            "latest_price": 12.73,
-            "return_pct": 1.68
+            "latest_price": 12.74,
+            "return_pct": 1.76
           },
           {
             "code": "603112",
@@ -993,8 +1306,8 @@
             "industry": "家电零部件Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 15.85,
-            "latest_price": 19.18,
-            "return_pct": 21.01
+            "latest_price": 19.92,
+            "return_pct": 25.68
           }
         ]
       }
@@ -1011,8 +1324,8 @@
             "industry": "半导体",
             "eastmoney_market": 1,
             "rec_price": 9.57,
-            "latest_price": 9.58,
-            "return_pct": 0.1
+            "latest_price": 9.47,
+            "return_pct": -1.04
           },
           {
             "code": "002584",
@@ -1031,8 +1344,8 @@
             "industry": "保险Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 55.52,
-            "latest_price": 55.9,
-            "return_pct": 0.68
+            "latest_price": 55.0,
+            "return_pct": -0.94
           },
           {
             "code": "600887",
@@ -1041,8 +1354,8 @@
             "industry": "饮料乳品",
             "eastmoney_market": 1,
             "rec_price": 32.91,
-            "latest_price": 34.6,
-            "return_pct": 5.14
+            "latest_price": 34.41,
+            "return_pct": 4.56
           },
           {
             "code": "601766",
@@ -1051,8 +1364,8 @@
             "industry": "轨交设备Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 6.65,
-            "latest_price": 6.87,
-            "return_pct": 3.31
+            "latest_price": 6.84,
+            "return_pct": 2.86
           },
           {
             "code": "600519",
@@ -1061,8 +1374,8 @@
             "industry": "白酒Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 1485.0,
-            "latest_price": 1502.0,
-            "return_pct": 1.14
+            "latest_price": 1523.0,
+            "return_pct": 2.56
           },
           {
             "code": "603259",
@@ -1071,8 +1384,8 @@
             "industry": "医疗服务",
             "eastmoney_market": 1,
             "rec_price": 152.3,
-            "latest_price": 155.92,
-            "return_pct": 2.38
+            "latest_price": 149.66,
+            "return_pct": -1.73
           },
           {
             "code": "001360",
@@ -1081,8 +1394,8 @@
             "industry": "专用设备",
             "eastmoney_market": 0,
             "rec_price": 18.7,
-            "latest_price": 18.17,
-            "return_pct": -2.83
+            "latest_price": 17.55,
+            "return_pct": -6.15
           },
           {
             "code": "603078",
@@ -1091,8 +1404,8 @@
             "industry": "电子化学品Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 30.85,
-            "latest_price": 27.67,
-            "return_pct": -10.31
+            "latest_price": 27.58,
+            "return_pct": -10.6
           },
           {
             "code": "601328",
@@ -1101,8 +1414,8 @@
             "industry": "国有大型银行Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 8.9,
-            "latest_price": 8.76,
-            "return_pct": -1.57
+            "latest_price": 8.69,
+            "return_pct": -2.36
           }
         ],
         "volume_breakout": [
@@ -1113,8 +1426,8 @@
             "industry": "自动化设备",
             "eastmoney_market": 1,
             "rec_price": 12.82,
-            "latest_price": 12.19,
-            "return_pct": -4.91
+            "latest_price": 13.41,
+            "return_pct": 4.6
           },
           {
             "code": "600610",
@@ -1123,8 +1436,8 @@
             "industry": "化学原料",
             "eastmoney_market": 1,
             "rec_price": 7.38,
-            "latest_price": 6.32,
-            "return_pct": -14.36
+            "latest_price": 6.23,
+            "return_pct": -15.58
           },
           {
             "code": "603109",
@@ -1133,8 +1446,8 @@
             "industry": "汽车零部件",
             "eastmoney_market": 1,
             "rec_price": 17.26,
-            "latest_price": 17.14,
-            "return_pct": -0.7
+            "latest_price": 16.66,
+            "return_pct": -3.48
           },
           {
             "code": "002721",
@@ -1143,8 +1456,8 @@
             "industry": "饰品",
             "eastmoney_market": 0,
             "rec_price": 2.47,
-            "latest_price": 2.37,
-            "return_pct": -4.05
+            "latest_price": 2.3,
+            "return_pct": -6.88
           },
           {
             "code": "002414",
@@ -1153,8 +1466,8 @@
             "industry": "军工电子Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 11.18,
-            "latest_price": 10.75,
-            "return_pct": -3.85
+            "latest_price": 10.55,
+            "return_pct": -5.64
           },
           {
             "code": "601727",
@@ -1163,8 +1476,8 @@
             "industry": "其他电源设备Ⅱ",
             "eastmoney_market": 1,
             "rec_price": 6.18,
-            "latest_price": 6.42,
-            "return_pct": 3.88
+            "latest_price": 6.24,
+            "return_pct": 0.97
           },
           {
             "code": "603799",
@@ -1173,8 +1486,8 @@
             "industry": "能源金属",
             "eastmoney_market": 1,
             "rec_price": 33.99,
-            "latest_price": 33.49,
-            "return_pct": -1.47
+            "latest_price": 32.9,
+            "return_pct": -3.21
           },
           {
             "code": "603486",
@@ -1183,8 +1496,8 @@
             "industry": "小家电",
             "eastmoney_market": 1,
             "rec_price": 50.4,
-            "latest_price": 54.8,
-            "return_pct": 8.73
+            "latest_price": 54.5,
+            "return_pct": 8.13
           },
           {
             "code": "605020",
@@ -1193,8 +1506,8 @@
             "industry": "化学制品",
             "eastmoney_market": 1,
             "rec_price": 29.94,
-            "latest_price": 27.45,
-            "return_pct": -8.32
+            "latest_price": 27.29,
+            "return_pct": -8.85
           },
           {
             "code": "600826",
@@ -1203,8 +1516,8 @@
             "industry": "专业服务",
             "eastmoney_market": 1,
             "rec_price": 9.05,
-            "latest_price": 9.35,
-            "return_pct": 3.31
+            "latest_price": 9.01,
+            "return_pct": -0.44
           }
         ],
         "mainline_momentum": [
@@ -1215,8 +1528,8 @@
             "industry": "元件",
             "eastmoney_market": 0,
             "rec_price": 89.09,
-            "latest_price": 74.98,
-            "return_pct": -15.84
+            "latest_price": 73.33,
+            "return_pct": -17.69
           },
           {
             "code": "600487",
@@ -1225,8 +1538,8 @@
             "industry": "通信设备",
             "eastmoney_market": 1,
             "rec_price": 42.6,
-            "latest_price": 39.43,
-            "return_pct": -7.44
+            "latest_price": 38.7,
+            "return_pct": -9.15
           },
           {
             "code": "000938",
@@ -1235,8 +1548,8 @@
             "industry": "IT服务Ⅱ",
             "eastmoney_market": 0,
             "rec_price": 26.36,
-            "latest_price": 26.05,
-            "return_pct": -1.18
+            "latest_price": 26.04,
+            "return_pct": -1.21
           },
           {
             "code": "600498",
@@ -1245,8 +1558,8 @@
             "industry": "通信设备",
             "eastmoney_market": 1,
             "rec_price": 31.29,
-            "latest_price": 29.6,
-            "return_pct": -5.4
+            "latest_price": 29.66,
+            "return_pct": -5.21
           },
           {
             "code": "600105",
@@ -1255,8 +1568,8 @@
             "industry": "通信设备",
             "eastmoney_market": 1,
             "rec_price": 24.23,
-            "latest_price": 22.5,
-            "return_pct": -7.14
+            "latest_price": 21.8,
+            "return_pct": -10.03
           },
           {
             "code": "002709",
@@ -1265,8 +1578,8 @@
             "industry": "电池",
             "eastmoney_market": 0,
             "rec_price": 25.66,
-            "latest_price": 24.17,
-            "return_pct": -5.81
+            "latest_price": 23.72,
+            "return_pct": -7.56
           },
           {
             "code": "002491",
@@ -1275,8 +1588,8 @@
             "industry": "通信设备",
             "eastmoney_market": 0,
             "rec_price": 14.5,
-            "latest_price": 13.32,
-            "return_pct": -8.14
+            "latest_price": 12.94,
+            "return_pct": -10.76
           },
           {
             "code": "002497",
@@ -1285,8 +1598,8 @@
             "industry": "化学制品",
             "eastmoney_market": 0,
             "rec_price": 12.68,
-            "latest_price": 11.6,
-            "return_pct": -8.52
+            "latest_price": 11.35,
+            "return_pct": -10.49
           },
           {
             "code": "600601",
@@ -1295,8 +1608,8 @@
             "industry": "元件",
             "eastmoney_market": 1,
             "rec_price": 9.98,
-            "latest_price": 9.09,
-            "return_pct": -8.92
+            "latest_price": 8.81,
+            "return_pct": -11.72
           },
           {
             "code": "002396",
@@ -1305,8 +1618,8 @@
             "industry": "通信设备",
             "eastmoney_market": 0,
             "rec_price": 25.02,
-            "latest_price": 25.3,
-            "return_pct": 1.12
+            "latest_price": 25.42,
+            "return_pct": 1.6
           }
         ]
       }
