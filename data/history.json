@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11 20:18",
+  "updated_at": "2026-12-12 20:28",
   "a_share_trade_date": "2026-12-11",
   "lookback_days": 5,
   "evaluated_dates": [
@@ -67,7 +67,7 @@
   "records": [
     {
       "trade_date": "2026-12-11",
-      "update_date": "2026-12-11",
+      "update_date": "2026-12-12",
       "picks": {
         "trend_pullback": [
           {
@@ -263,13 +263,13 @@
             "return_pct": 0.0
           },
           {
-            "code": "002060",
-            "name": "广东建工",
-            "board": "深市主板",
-            "industry": "基础建设",
-            "eastmoney_market": 0,
-            "rec_price": 3.19,
-            "latest_price": 3.19,
+            "code": "601311",
+            "name": "骆驼股份",
+            "board": "沪市主板",
+            "industry": "电池",
+            "eastmoney_market": 1,
+            "rec_price": 7.3,
+            "latest_price": 7.3,
             "return_pct": 0.0
           }
         ],
@@ -345,16 +345,6 @@
             "return_pct": 0.0
           },
           {
-            "code": "600694",
-            "name": "大商股份",
-            "board": "沪市主板",
-            "industry": "一般零售",
-            "eastmoney_market": 1,
-            "rec_price": 15.36,
-            "latest_price": 15.36,
-            "return_pct": 0.0
-          },
-          {
             "code": "600189",
             "name": "泉阳泉",
             "board": "沪市主板",
@@ -372,6 +362,16 @@
             "eastmoney_market": 0,
             "rec_price": 16.14,
             "latest_price": 16.14,
+            "return_pct": 0.0
+          },
+          {
+            "code": "600258",
+            "name": "首旅酒店",
+            "board": "沪市主板",
+            "industry": "酒店餐饮",
+            "eastmoney_market": 1,
+            "rec_price": 15.06,
+            "latest_price": 15.06,
             "return_pct": 0.0
           }
         ]
