@@ -8,6 +8,7 @@
   const STORAGE_KEYS = {
     THEME: 'cardwool_theme_v1',
     WALLET: 'cardwool_wallet_v1',
+    REGION: 'cardwool_region_v1',
     CLAIMED: 'cardwool_claimed_v1',
     GH_PAT: 'cardwool_gh_pat_v1',
   };
@@ -44,6 +45,8 @@
   const state = {
     activeTab: 'radar',
     onlyMyCards: false,
+    region: 'all',            // 'all' | province id e.g. 'guangdong'
+    regionSearch: '',
     sourceFilter: 'all',      // 'all' | 'live' | 'recurring'
     categoryFilter: 'all',    // 'all' | 'lijian' | 'dining' | 'repay' | 'travel' | 'points'
     bankSearch: '',
@@ -51,6 +54,7 @@
     calendarOnlyMine: false,
     dealsData: null,
     bankById: {},
+    regionById: {},
     wallet: {},               // { [bankId]: { debit: bool, credit: bool } }
     claimed: {},              // { [dealId]: { id, title, banks, amount, claimed_at, month } }
     pendingClaimDeal: null,
@@ -149,6 +153,12 @@
     } catch (_) {
       state.claimed = {};
     }
+    try {
+      const reg = (localStorage.getItem(STORAGE_KEYS.REGION) || 'all').trim();
+      state.region = reg || 'all';
+    } catch (_) {
+      state.region = 'all';
+    }
     const hasWallet = getOwnedCardCount() > 0;
     state.onlyMyCards = hasWallet;
     state.calendarOnlyMine = hasWallet;
@@ -164,6 +174,22 @@
 
   function saveClaimed() {
     try { localStorage.setItem(STORAGE_KEYS.CLAIMED, JSON.stringify(state.claimed)); } catch (_) {}
+  }
+
+  function saveRegion(regionId) {
+    state.region = regionId || 'all';
+    try { localStorage.setItem(STORAGE_KEYS.REGION, state.region); } catch (_) {}
+  }
+
+  function dealMatchesRegion(deal) {
+    if (!state.region || state.region === 'all') return true;
+    const reg = deal.region || 'national';
+    return reg === 'national' || reg === state.region;
+  }
+
+  function getRegionDisplayName(regionId) {
+    if (!regionId || regionId === 'all') return '不限地区';
+    return state.regionById[regionId]?.name || regionId;
   }
 
   function getOwnedCardCount() {
@@ -323,7 +349,7 @@
     }
 
     const liveMatched = (state.dealsData?.live_deals || []).filter((d) =>
-      ownedCards > 0 ? dealMatchesWallet(d) : true
+      dealMatchesRegion(d) && (ownedCards > 0 ? dealMatchesWallet(d) : true)
     ).length;
     const radarBadge = document.getElementById('nav-radar-badge');
     if (radarBadge) {
@@ -371,8 +397,8 @@
       return;
     }
 
-    const liveDeals = (state.dealsData?.live_deals || []).filter(dealMatchesWallet);
-    const recDeals = (state.dealsData?.recurring_deals || []).filter(dealMatchesWallet);
+    const liveDeals = (state.dealsData?.live_deals || []).filter((d) => dealMatchesWallet(d) && dealMatchesRegion(d));
+    const recDeals = (state.dealsData?.recurring_deals || []).filter((d) => dealMatchesWallet(d) && dealMatchesRegion(d));
 
     const chipsHtml = ownedIds
       .slice(0, 8)
@@ -407,12 +433,16 @@
 
   function buildCombinedDealsList() {
     const bj = getBeijingDateParts();
-    const live = (state.dealsData?.live_deals || []).map((d, idx) => ({
-      ...d,
-      _kind: 'live',
-      _isTodayHot: Boolean(d.is_new),
-      _sortWeight: 200 - idx,
-    }));
+    const live = (state.dealsData?.live_deals || []).map((d, idx) => {
+      const isLocalMatch = state.region !== 'all' && d.region && d.region === state.region;
+      return {
+        ...d,
+        _kind: 'live',
+        _isLocalMatch: isLocalMatch,
+        _isTodayHot: Boolean(d.is_new) || isLocalMatch,
+        _sortWeight: (isLocalMatch ? 235 : 200) - idx,
+      };
+    });
 
     const recurring = (state.dealsData?.recurring_deals || []).map((d, idx) => {
       const weekdays = Array.isArray(d.weekdays) ? d.weekdays : [];
@@ -421,6 +451,7 @@
       return {
         ...d,
         _kind: 'recurring',
+        _isLocalMatch: false,
         _isTodayHot: isTodayWeekday || isMonthStart,
         _todayLabel: isTodayWeekday
           ? `🔥 今日周${WEEKDAY_NAMES[bj.weekday]}专属`
@@ -438,6 +469,24 @@
 
     if (state.onlyMyCards && getOwnedCardCount() > 0) {
       all = all.filter(dealMatchesWallet);
+    }
+
+    // Apply region filter & count how many out-of-region deals were cleanly hidden
+    let hiddenOtherRegion = 0;
+    if (state.region && state.region !== 'all') {
+      const beforeLen = all.length;
+      all = all.filter(dealMatchesRegion);
+      hiddenOtherRegion = beforeLen - all.length;
+    }
+
+    const hintEl = document.getElementById('region-hidden-hint');
+    if (hintEl) {
+      if (hiddenOtherRegion > 0) {
+        hintEl.textContent = `已屏蔽 ${hiddenOtherRegion} 条异地羊毛`;
+        hintEl.classList.remove('hidden');
+      } else {
+        hintEl.classList.add('hidden');
+      }
     }
 
     // Update category counts before category filter
@@ -481,6 +530,15 @@
       specialBadge = '<span class="new-live-pill">新线报</span>';
     }
 
+    let regionBadgeHtml = '';
+    if (deal.region && deal.region !== 'national') {
+      const isLocal = state.region !== 'all' && deal.region === state.region;
+      const lbl = deal.region_label || getRegionDisplayName(deal.region);
+      regionBadgeHtml = `<span class="region-tag ${isLocal ? 'is-local-match' : ''}">📍 ${isLocal ? '本地·' : ''}${escapeHtml(lbl)}</span>`;
+    } else if (!isRecurring) {
+      regionBadgeHtml = '<span class="region-tag is-national">全国</span>';
+    }
+
     const pathBoxHtml = deal.path
       ? `
         <div class="deal-path-box">
@@ -504,6 +562,7 @@
           <div class="deal-badges">
             ${banksHtml}
             <span class="card-type-pill">${escapeHtml(cardTypeLabel)}</span>
+            ${regionBadgeHtml}
             ${specialBadge}
           </div>
           <span class="value-badge tabular">${escapeHtml(deal.value_hint || '限时优惠')}</span>
@@ -975,16 +1034,111 @@
   // Full Render & Navigation
   // -------------------------------------------------------------------------
 
+  function renderRegionControls() {
+    const isSet = state.region && state.region !== 'all';
+    const rName = getRegionDisplayName(state.region);
+
+    const radarBtn = document.getElementById('btn-region-radar');
+    const radarTxt = document.getElementById('radar-region-text');
+    if (radarBtn) radarBtn.classList.toggle('is-active', Boolean(isSet));
+    if (radarTxt) radarTxt.textContent = isSet ? `${rName}+全国` : '设置地区';
+
+    const walletVal = document.getElementById('wallet-region-value');
+    if (walletVal) {
+      walletVal.textContent = isSet ? `${rName}（仅看全国 + ${rName}专属）` : '不限（看全部省市）';
+    }
+  }
+
+  function renderRegionModalBody() {
+    const regions = state.dealsData?.regions || [];
+    const body = document.getElementById('region-modal-body');
+    const allBtn = document.getElementById('btn-region-all');
+    const allCheck = document.getElementById('region-all-check');
+
+    const isAll = !state.region || state.region === 'all';
+    allBtn?.classList.toggle('active', isAll);
+    allCheck?.classList.toggle('hidden', !isAll);
+
+    if (!body) return;
+
+    // Count regional live deals per province
+    const regCounts = {};
+    (state.dealsData?.live_deals || []).forEach((d) => {
+      if (d.region && d.region !== 'national') {
+        regCounts[d.region] = (regCounts[d.region] || 0) + 1;
+      }
+    });
+
+    const q = state.regionSearch.trim().toLowerCase();
+    const filtered = q
+      ? regions.filter((r) =>
+          r.name.toLowerCase().includes(q) ||
+          r.id.toLowerCase().includes(q) ||
+          (r.cities || []).some((c) => c.toLowerCase().includes(q))
+        )
+      : regions;
+
+    if (filtered.length === 0) {
+      body.innerHTML = '<div class="empty-state" style="padding:16px"><p style="margin:0">未找到匹配省市，请尝试输入省份简称（如 广东 / 浙江 / 四川）</p></div>';
+      return;
+    }
+
+    const chipHtml = (r) => {
+      const active = state.region === r.id;
+      const cnt = regCounts[r.id] || 0;
+      return `
+        <button type="button" class="region-chip ${active ? 'active' : ''}" data-pick-region="${escapeHtml(r.id)}">
+          <span>${escapeHtml(r.name)}</span>
+          ${cnt > 0 ? `<span class="region-chip-cnt tabular">${cnt}条本地</span>` : ''}
+        </button>
+      `;
+    };
+
+    if (q) {
+      body.innerHTML = `
+        <div class="region-sec-title">搜索结果（支持按城市匹配省份）</div>
+        <div class="region-grid">${filtered.map(chipHtml).join('')}</div>
+      `;
+      return;
+    }
+
+    const hotList = filtered.filter((r) => r.hot);
+    const otherList = filtered.filter((r) => !r.hot);
+    body.innerHTML = `
+      <div class="region-sec-title">热门省市</div>
+      <div class="region-grid">${hotList.map(chipHtml).join('')}</div>
+      <div class="region-sec-title">全部省市</div>
+      <div class="region-grid">${otherList.map(chipHtml).join('')}</div>
+    `;
+  }
+
+  function openRegionModal() {
+    state.regionSearch = '';
+    const inp = document.getElementById('region-search-input');
+    if (inp) inp.value = '';
+    document.getElementById('region-search-clear')?.classList.add('hidden');
+    renderRegionModalBody();
+    document.getElementById('region-modal')?.classList.remove('hidden');
+  }
+
+  function closeRegionModal() {
+    document.getElementById('region-modal')?.classList.add('hidden');
+  }
+
   function indexBanks(data) {
     const map = {};
     (data?.banks || []).forEach((b) => { map[b.id] = b; });
     state.bankById = map;
+    const rMap = {};
+    (data?.regions || []).forEach((r) => { rMap[r.id] = r; });
+    state.regionById = rMap;
   }
 
   function renderAll() {
     if (!state.dealsData) return;
     indexBanks(state.dealsData);
     renderFreshness(state.dealsData);
+    renderRegionControls();
     updateNavBadges();
     renderRadar();
     renderWalletTab();
@@ -1185,6 +1339,45 @@
       showToast('已清除本机 Token');
       syncCloudModalView();
     });
+
+    // Region Setting Buttons & Modal
+    document.getElementById('btn-region-radar')?.addEventListener('click', openRegionModal);
+    document.getElementById('btn-region-wallet')?.addEventListener('click', openRegionModal);
+    document.getElementById('region-modal-close')?.addEventListener('click', closeRegionModal);
+    document.getElementById('region-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'region-modal') {
+        closeRegionModal();
+        return;
+      }
+      const pickBtn = e.target.closest('[data-pick-region]');
+      if (!pickBtn) return;
+      const regId = pickBtn.dataset.pickRegion;
+      saveRegion(regId);
+      closeRegionModal();
+      if (regId === 'all') {
+        showToast('已设为不限地区，显示全部省市羊毛');
+      } else {
+        const nm = getRegionDisplayName(regId);
+        showToast(`已设为 ${nm}：展示全国 + ${nm}本地，屏蔽异地羊毛`);
+      }
+      renderAll();
+    });
+
+    const regInput = document.getElementById('region-search-input');
+    const regClear = document.getElementById('region-search-clear');
+    if (regInput) {
+      regInput.addEventListener('input', () => {
+        state.regionSearch = regInput.value;
+        regClear?.classList.toggle('hidden', !regInput.value);
+        renderRegionModalBody();
+      });
+    }
+    regClear?.addEventListener('click', () => {
+      if (regInput) regInput.value = '';
+      state.regionSearch = '';
+      regClear.classList.add('hidden');
+      renderRegionModalBody();
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -1238,5 +1431,5 @@
   });
 
   // Offline file:// preview fallback (GitHub Pages always fetches data/deals.json)
-  var FILE_PREVIEW_FALLBACK = {"updated_at":"2026-12-26 13:10","update_date":"2026-12-26","next_update_hint":"每 2 天北京时间 08:30 自动全网巡检更新","status":"success","warnings":[],"sources":{"realtime_feed":{"status":"success","count":19,"mirror":"http://www.0818tuan.com"},"news_rss":{"status":"success","count":6}},"stats":{"bank_count":18,"live_count":25,"recurring_count":23},"banks":[{"id":"icbc","name":"工商银行","short_name":"工行","group":"国有六大行","color":"#C8161D","app_name":"工银e生活 / 中国工商银行","supports_debit":true,"supports_credit":true},{"id":"ccb","name":"建设银行","short_name":"建行","group":"国有六大行","color":"#0066B3","app_name":"建行生活 / 中国建设银行","supports_debit":true,"supports_credit":true},{"id":"abc","name":"农业银行","short_name":"农行","group":"国有六大行","color":"#008E74","app_name":"中国农业银行","supports_debit":true,"supports_credit":true},{"id":"boc","name":"中国银行","short_name":"中行","group":"国有六大行","color":"#B81C22","app_name":"缤纷生活 / 中国银行","supports_debit":true,"supports_credit":true},{"id":"bocom","name":"交通银行","short_name":"交行","group":"国有六大行","color":"#1D3C85","app_name":"买单吧 / 交通银行","supports_debit":true,"supports_credit":true},{"id":"psbc","name":"邮储银行","short_name":"邮储","group":"国有六大行","color":"#007E41","app_name":"邮储信用卡 / 邮储银行","supports_debit":true,"supports_credit":true},{"id":"cmb","name":"招商银行","short_name":"招行","group":"主流股份行","color":"#C7162C","app_name":"掌上生活 / 招商银行","supports_debit":true,"supports_credit":true},{"id":"cgb","name":"广发银行","short_name":"广发","group":"主流股份行","color":"#A6192E","app_name":"发现精彩","supports_debit":true,"supports_credit":true},{"id":"citic","name":"中信银行","short_name":"中信","group":"主流股份行","color":"#D71920","app_name":"动卡空间","supports_debit":true,"supports_credit":true},{"id":"pingan","name":"平安银行","short_name":"平安","group":"主流股份行","color":"#EA5504","app_name":"平安口袋银行","supports_debit":true,"supports_credit":true},{"id":"spdb","name":"浦发银行","short_name":"浦发","group":"主流股份行","color":"#0A4DA2","app_name":"浦大喜奔","supports_debit":true,"supports_credit":true},{"id":"cib","name":"兴业银行","short_name":"兴业","group":"主流股份行","color":"#004A99","app_name":"兴业生活","supports_debit":true,"supports_credit":true},{"id":"ceb","name":"光大银行","short_name":"光大","group":"主流股份行","color":"#6A1B9A","app_name":"阳光惠生活","supports_debit":true,"supports_credit":true},{"id":"cmbc","name":"民生银行","short_name":"民生","group":"主流股份行","color":"#0077C8","app_name":"全民生活","supports_debit":true,"supports_credit":true},{"id":"hxb","name":"华夏银行","short_name":"华夏","group":"主流股份行","color":"#C62828","app_name":"华彩生活","supports_debit":true,"supports_credit":true},{"id":"local","name":"地方/城商行","short_name":"城商行","group":"主流股份行","color":"#475569","app_name":"各地方银行 App","supports_debit":true,"supports_credit":true},{"id":"unionpay","name":"云闪付 / 银联","short_name":"云闪付","group":"通用支付通道","color":"#E61E2B","app_name":"云闪付 App","supports_debit":true,"supports_credit":true},{"id":"ecny","name":"数字人民币","short_name":"数币","group":"通用支付通道","color":"#D97706","app_name":"数字人民币 App","supports_debit":true,"supports_credit":false}],"live_deals":[{"id":"xb_0e75b8816c","title":"中行白金上月3笔199领30元麦当劳代金券","summary":"点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。","banks":["boc"],"card_type":"credit","category":"dining","value_hint":"约 ¥30","estimated_yuan":30.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792323.html","published_at":"12-26 00:57","is_new":true},{"id":"xb_20443fd73a","title":"农行抽15.8微信立减金","summary":"打开APP-首页 热门活动-小穗邀您体验助手 下拉---小穗邀您体验助手 完成任务 抽立减金 好用荚果 加入收藏 上一篇： 广州酒家薄盐双珍腊味礼盒400g 29.5元 安徽等地区买一送一 下一篇： 先领2张尤惠卷 金典纯牛奶250ml*16盒.选1拍2件 任...","banks":["abc"],"card_type":"both","category":"points","value_hint":"约 ¥15.8","estimated_yuan":15.8,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792375.html","published_at":"12-26 09:35","is_new":true},{"id":"xb_94ac855ad7","title":"10点浦发66生活一元购喜茶霸王","summary":"点开原文查看最新活动路径（对应 App：浦大喜奔），名额有限先到先得。","banks":["spdb"],"card_type":"credit","category":"dining","value_hint":"1元/1分购","estimated_yuan":15.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792385.html","published_at":"12-26 09:58","is_new":true},{"id":"xb_41458073e5","title":"建行生活大毛","summary":"热门活动下划。具体看图 加入收藏 上一篇： plus 200-30彩云消费券 5立减券-去使用-点黄色立减标 下一篇： 兴业继续","banks":["ccb"],"card_type":"both","category":"lijian","value_hint":"热门大毛","estimated_yuan":15.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792314.html","published_at":"12-26 00:21","is_new":true},{"id":"xb_c694507ad8","title":"京东金融还款信用卡或白条农行储蓄卡2000立减2-50农行储","summary":"点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。","banks":["abc"],"card_type":"both","category":"repay","value_hint":"立减 ¥2~50","estimated_yuan":9.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792328.html","published_at":"12-26 01:33","is_new":true},{"id":"xb_63ae4b2d8d","title":"中信5元/大毛活动","summary":"rt 加入收藏 上一篇： 微信摇一摇工行信用卡出 下一篇： 支付宝红包周末加码2~10元最近几天都有✅人人有份","banks":["citic"],"card_type":"both","category":"lijian","value_hint":"约 ¥5","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792354.html","published_at":"12-26 08:16","is_new":true},{"id":"xb_e907a4be14","title":"1️⃣交行app搜索财富升级礼页面有几个浏览抽奖还有点评礼1","summary":"1️⃣交行app搜索财富升级礼 页面有几个浏览抽奖 还有点评礼100立减䋮 荬入确认后可领立减䋮 尽量荬入高门槛的，连同低门槛的奖励可以一起领 ‼️需要持有30天后才能赎回，跟数币理财一样 - 2️⃣交行app搜索数币理财 进去荬2w(需要持有30天) 持有3...","banks":["bocom"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792333.html","published_at":"12-26 02:27","is_new":true},{"id":"xb_dc4eb54b8b","title":"工行抽i豆有水!","summary":"工银e生活app，抽88888豆 亏了 找不到入口了 加入收藏 上一篇： 大象9OQH0R 下一篇： 12.26京东拍卖","banks":["icbc"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792309.html","published_at":"12-26 00:12","is_new":true},{"id":"xb_f5aba7ac8d","title":"工行1元通用","summary":"点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。","banks":["icbc"],"card_type":"both","category":"lijian","value_hint":"约 ¥1","estimated_yuan":1.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792364.html","published_at":"12-26 09:06","is_new":true},{"id":"xb_e3e7f1e29d","title":"中行抽签有礼，刚中1立减","summary":"点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。","banks":["boc"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792214.html","published_at":"12-25 19:52","is_new":true},{"id":"xb_368a4b35df","title":"速度!农行信用卡20大毛","summary":"拼多多500返20。携程500返20 领取5分钟后使用 码子套不了吧 买什么 怎么套 注意 礼品卡不算程支付 以前吃过亏 加入收藏 上一篇： 支付宝搜:辞旧迎新来玩三冰 下一篇： 同程摸鱼今日暗号:楚门的世界","banks":["abc"],"card_type":"credit","category":"lijian","value_hint":"约 ¥20","estimated_yuan":20.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791918.html","published_at":"12-26 10:33","is_new":true},{"id":"xb_4746dd7d71","title":"交行深圳客户，最多5次减1.99乘坐公交地铁优惠，一天一次，","summary":"交行深圳客户，最多5次减1.99乘坐公交地铁优惠，一天一次，有实际需求的可以关注一下 扫码可以跳转云闪付关注数量","banks":["bocom"],"card_type":"both","category":"travel","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792148.html","published_at":"12-25 17:27","is_new":true},{"id":"xb_bada396ef1","title":"支付宝积分99兑换中国银行立减金3元，又刷新了，没搞的去搞","summary":"点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。","banks":["boc"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792133.html","published_at":"12-25 16:50","is_new":true},{"id":"xb_91b74635c4","title":"云闪付积点抽奖，可以抽多次，玩赚中心横幅进去，点这个惊喜大红","summary":"云闪付积点抽奖，可以抽多次，首页横幅进去，点这个轮播的惊喜大红包，一堆0.9红包 另外两个基点活动都是坑积点的，玩这个就好了 这几天冷一下都懒了，今天薅毛时间都不足一小时","banks":["unionpay"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792130.html","published_at":"12-25 16:44","is_new":true},{"id":"xb_61b45aa70f","title":"浙江农行支付宝立减金","summary":"点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792118.html","published_at":"12-25 16:18","is_new":true},{"id":"xb_bfaa9b36f7","title":"民生App-搜:非凡礼遇现在有6积点换3元","summary":"民生αρρ-搜：非凡礼遇 现在有6积点换3元","banks":["cmbc","unionpay"],"card_type":"both","category":"points","value_hint":"约 ¥3","estimated_yuan":3.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792152.html","published_at":"12-25 17:37","is_new":true},{"id":"gn_4fa84aa856","title":"快来领取！平安信用卡6大消费券来啦！🎊 平安跨年礼· 全民消费券🎁⏰ 每天 10:00 领6大消费券省更多通…","summary":"快来领取！平安信用卡6大消费券来啦！🎊 平安跨年礼· 全民消费券🎁⏰ 每天 10:00 领6大消费券省更多通用消费券，至高立返30元旅行度假券，至高立减30元数码电子券，至高立减30元黄金珠宝券，至高立减30元本地生活券，至高立减15元闪购便利券，至高立减10元多","banks":["pingan"],"card_type":"credit","category":"lijian","value_hint":"约 ¥30","estimated_yuan":30.0,"source":"新浪网","url":"https://news.google.com/rss/articles/CBMiY0FVX3lxTE9ybnJqbllESXUxYWs5dnVVQUQ5bVF1cE5xR3kwc0VMa05WVTBpNWFJTWZvMFUyQUgyWWJrc3pZUm43VmpVa1YtYW5vLXJyazQydlJmR1FtR0lDOU1oZ0lJb25yMA?oc=5","published_at":"12-25","is_new":true},{"id":"xb_048f2969c2","title":"山东农行8元大毛","summary":"点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"约 ¥8","estimated_yuan":8.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791836.html","published_at":"12-26 08:20","is_new":true},{"id":"xb_73a298d472","title":"招行抽奖","summary":"点开原文查看最新活动路径（对应 App：掌上生活 / 招商银行），名额有限先到先得。","banks":["cmb"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791819.html","published_at":"12-26 06:47","is_new":true},{"id":"xb_52017f705e","title":"湖北农行立减金6.66","summary":"加入收藏 上一篇： 领69-10券 三只松鼠坚果零食礼盒1400g 拍2件59.8元 折 下一篇： 支付宝 4元","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"约 ¥6.66","estimated_yuan":6.66,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791765.html","published_at":"12-26 00:04","is_new":true},{"id":"gn_80776472d0","title":"六大场景至高11张消费券！平安银行信用卡送上跨年消费福利","summary":"来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["pingan"],"card_type":"credit","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"凤凰网","url":"https://news.google.com/rss/articles/CBMiT0FVX3lxTE9NVjc2VF9KTm9FSzQwLWZkemkzdTNkR1UxVVBQRkJaZFBVU3ZJVkNKMmFER2lhOXdVVFJONTdzWHBrUUhDWk80OWowMmROazA?oc=5","published_at":"12-24","is_new":true},{"id":"gn_4ea249c4b2","title":"“交行福利季”以多元权益服务美好生活","summary":"来源：搜狐网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["bocom"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"搜狐网","url":"https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOHhhM2NZbUdPSUMwQmdpZlJVSm5ETHNVUGZoWHFld3plS1FoQ2t1Qk11a0g0YTNaa09JZWxpVWNaaHl6THlGXzJHdWgtMTdjT01HRXZIT0FLMHlLYWctLXY5cHFsQkxfZHZ5ck1oT1JzNVNBZXd6Q2UxWjFjeGpUOUpRTE5xeVQt?oc=5","published_at":"12-25","is_new":true},{"id":"gn_28edf8ff31","title":"成都7大消费券今日发放！支付宝、云闪付、小程序…多平台可领","summary":"来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["unionpay"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"凤凰网","url":"https://news.google.com/rss/articles/CBMiTEFVX3lxTE9PQ196OU80SHJySmU5NS1TUGdiMktQRHY1QW5acWotNUFhUm9kbzRQU0Q1b0lla3M4c19RLVNHMXBCdDJjcUFURE1oYVg?oc=5","published_at":"12-18","is_new":false},{"id":"gn_0dd79ed09b","title":"2027广东消费券领取平台汇总（云闪付+美团+抖音+同程+猫眼等等）","summary":"来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["unionpay"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"凤凰网","url":"https://news.google.com/rss/articles/CBMiTEFVX3lxTE1aeXprSFFRRHVsR3pFVE9UV1NsVkxKZ3Zod3Y2VXMzOXVLQm9DV3pKM3Vhc3ZMemhtaVRUdHFlN3FxcVJIcWFibDZSenM?oc=5","published_at":"12-16","is_new":false},{"id":"gn_9a8200cf83","title":"来瀑乡安顺，票根换好礼！云闪付传发票领消费券，住宿餐饮8折最高减100","summary":"来源：腾讯新闻 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["unionpay"],"card_type":"both","category":"dining","value_hint":"最高减 ¥100","estimated_yuan":30.0,"source":"腾讯新闻","url":"https://news.google.com/rss/articles/CBMiVkFVX3lxTFBxUUtRem5JYjl4TUlGUWt5V0xOMXMtdzU4LXhhSExPN3dsbjluS254ZHpKRy1pZ292MVEwYUFib2hjN2lhazVPcUxZMG9DdU9PTEtLY2Fn?oc=5","published_at":"12-07","is_new":false}],"recurring_deals":[{"id":"rec_cmb_wed50","title":"招行「周三5折」招牌饭票与茶饮半价","summary":"每周三 10:00 起在「掌上生活」App 精选页抢大牌餐饮 5 折代金券及茶饮立减券，名额充足实用度高。","banks":["cmb"],"card_type":"credit","category":"dining","value_hint":"5折 / 省¥20~50","estimated_yuan":25.0,"schedule_type":"weekly","weekdays":[3],"schedule_label":"每周三 10:00","path":"掌上生活 App → 精选 → 饭票 → 周三5折"},{"id":"rec_cmb_daily","title":"招行每日签到领积分 + 还款金/消费券","summary":"招商银行 App 搜「热门活动」及掌上生活每日签到抽现金红包、积分与还款立减金，储蓄卡信用卡均参与。","banks":["cmb"],"card_type":"both","category":"lijian","value_hint":"月累计 ¥5~20","estimated_yuan":5.0,"schedule_type":"daily","weekdays":[],"schedule_label":"每日签到 / 月度重置","path":"招商银行 App → 热门活动 / 掌上生活 → 签到"},{"id":"rec_ccb_huishengqian","title":"建行「惠省钱」低价购 36 元微信立减金礼包","summary":"每月可低至 0.99~9.9 元抽取 36 元微信立减金+善融券组合包，建行借记卡/信用卡公认每月必薅刚需大毛。","banks":["ccb"],"card_type":"both","category":"lijian","value_hint":"净赚 ¥15~30","estimated_yuan":20.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月 1 次（月初重置）","path":"中国建设银行 App → 搜索「惠省钱」"},{"id":"rec_ccb_life","title":"建行生活 App 每日签到 + 满减外卖/商超券","summary":"建行生活 App 签到攒积分兑外卖/商超满减券（常见满20减6、满30减10），不限建行持卡人亦可叠加建行卡支付减。","banks":["ccb"],"card_type":"both","category":"dining","value_hint":"约 ¥6~15","estimated_yuan":8.0,"schedule_type":"daily","weekdays":[],"schedule_label":"每日可领 / 周末加码","path":"建行生活 App → 首页领券中心 / 签到"},{"id":"rec_icbc_lijian","title":"工行月度微信立减金 + 任务中心抽 i 豆","summary":"中国工商银行 App「任务中心」完成浏览/签到攒 i 豆，可直接 1000 i豆=1元兑换微信立减金或京东E卡。","banks":["icbc"],"card_type":"both","category":"lijian","value_hint":"月省 ¥10~30","estimated_yuan":12.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月重置 / 每日任务","path":"中国工商银行 App → 搜索「任务中心」/「工银微金融」公众号"},{"id":"rec_icbc_aigou","title":"工行「爱购周末 / 爱购消费季」满减立减","summary":"周末使用工行信用卡微信/支付宝/云闪付消费享随机立减或满减，工银e生活不定期发放商超餐饮满减券。","banks":["icbc"],"card_type":"credit","category":"dining","value_hint":"满减 ¥5~20","estimated_yuan":10.0,"schedule_type":"weekly","weekdays":[6,7],"schedule_label":"每周六、周日","path":"工银e生活 App → 爱购精选"},{"id":"rec_abc_monthly","title":"农行掌银「月度会员礼」领微信/支付宝立减金","summary":"农业银行储蓄卡/信用卡按星级每月可在掌银「热门活动」与「小豆乐园」领 2~20 元微信立减金与支付券。","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月 1 日起重置","path":"中国农业银行 App → 热门活动 / 小豆乐园"},{"id":"rec_abc_sat","title":"农行信用卡「周六美食半价」+ 天天返现","summary":"每周六上午在农行掌银信用卡频道领餐饮 5 折券（满100减50等），搭配天天返现达标领刷卡金。","banks":["abc"],"card_type":"credit","category":"dining","value_hint":"省 ¥15~50","estimated_yuan":20.0,"schedule_type":"weekly","weekdays":[6],"schedule_label":"每周六 10:00","path":"中国农业银行 App → 信用卡 → 浓情相伴/美食半价"},{"id":"rec_boc_monthly","title":"中行「月月领微信立减金」+ 福仔云游记","summary":"中国银行 App 搜索「福仔云游记」和「微信立减金月月领」，1 元或免费领 5~20 元微信立减金/话费券。","banks":["boc"],"card_type":"both","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月重置","path":"中国银行 App → 生活 → 热门活动 / 福仔云游记"},{"id":"rec_boc_platinum","title":"中行信用卡达标领 30 元餐饮/商超代金券","summary":"中行白金及以上信用卡上月消费达标（如 3 笔满 199 元），本月可在缤纷生活领取 30 元麦当劳/瑞幸/商超券。","banks":["boc"],"card_type":"credit","category":"dining","value_hint":"价值 ¥30","estimated_yuan":30.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月达标领取","path":"缤纷生活 App → 惠付 → 消费达标领好礼"},{"id":"rec_bocom_fri","title":"交行「最红星期五」加油/超市/便利店 5折秒减","summary":"每周五在买单吧 App 抢最红星期五秒减券，覆盖中石化/中石油加油、大型商超、便利店与餐饮，单月最高省百元。","banks":["bocom"],"card_type":"credit","category":"travel","value_hint":"秒减 ¥10~50","estimated_yuan":20.0,"schedule_type":"weekly","weekdays":[5],"schedule_label":"每周五 10:00 / 11:00","path":"买单吧 App → 首页 → 最红星期五"},{"id":"rec_cgb_fri","title":"广发「超级广发日」周五 5 折饭票/奶茶券","summary":"每周五在「发现精彩」App 抢大牌餐饮 5 折、星巴克/喜茶/瑞幸特惠券，广发信用卡经典招牌活动。","banks":["cgb"],"card_type":"credit","category":"dining","value_hint":"5折 / 省¥15~50","estimated_yuan":20.0,"schedule_type":"weekly","weekdays":[5],"schedule_label":"每周五 10:00","path":"发现精彩 App → 饭票 → 超级广发日"},{"id":"rec_citic_9fen","title":"中信「9分享兑」9 积分兑咖啡/外卖/视频会员","summary":"中信信用卡达标获取权益后，用 9 积分即可在动卡空间兑换瑞幸、星巴克、美团外卖券或立减金。","banks":["citic"],"card_type":"credit","category":"points","value_hint":"价值 ¥15~30","estimated_yuan":20.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月达标兑换","path":"动卡空间 App → 精选 → 9分享兑"},{"id":"rec_citic_365","title":"中信「精彩 365」周三/周六美食 5 折","summary":"每周三、周六在动卡空间抢全国热门餐饮 5 折代金券（满100减50、满50减25等）。","banks":["citic"],"card_type":"credit","category":"dining","value_hint":"省 ¥25~50","estimated_yuan":25.0,"schedule_type":"weekly","weekdays":[3,6],"schedule_label":"每周三、周六 10:00","path":"动卡空间 App → 精彩365"},{"id":"rec_pingan_daily","title":"平安口袋银行「日日惊喜」+ 88 折加油/立减金","summary":"平安信用卡每月消费达标可抽消费券、微信立减金；好车主卡/车主卡可享每月指定加油 88 折返现。","banks":["pingan"],"card_type":"credit","category":"travel","value_hint":"月省 ¥15~50","estimated_yuan":20.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月消费达标","path":"平安口袋银行 App → 信用卡 → 日日惊喜"},{"id":"rec_spdb_66","title":"浦发「66生活」每日 10 点一元购茶饮/立减金","summary":"浦大喜奔 App「66生活」专区每日 10 点开放 1 元购喜茶/霸王茶姬/瑞幸及商超立减券，周四叠加超6红包。","banks":["spdb"],"card_type":"credit","category":"dining","value_hint":"1元购 / 省¥15","estimated_yuan":15.0,"schedule_type":"weekly","weekdays":[4],"schedule_label":"每日 10:00 / 周四超6加码","path":"浦大喜奔 App → 66生活"},{"id":"rec_cib_life","title":"兴业生活「积分兑饮品券」与 6 元观影","summary":"兴业信用卡可用积分在兴业生活兑换星巴克/瑞幸/喜茶饮品券，部分达标客户享 6 元电影票与打车立减。","banks":["cib"],"card_type":"credit","category":"points","value_hint":"约 ¥15~30","estimated_yuan":18.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月可兑","path":"兴业生活 App → 积分 / 权益中心"},{"id":"rec_ceb_fri","title":"光大「约惠星期五」10 元享美食与微信立减","summary":"每周五在阳光惠生活 App 抢 10 元吃美食、满减商超券及支付宝/微信支付立减金。","banks":["ceb"],"card_type":"credit","category":"dining","value_hint":"省 ¥10~30","estimated_yuan":15.0,"schedule_type":"weekly","weekdays":[5],"schedule_label":"每周五 10:00","path":"阳光惠生活 App → 约惠星期五"},{"id":"rec_psbc_home","title":"邮储「悦享家庭日」周六满减 + 邮储数币红包","summary":"每周六邮储信用卡享商超餐饮满减；开通邮储数字人民币钱包不定期发放满 10 减 1 / 满 20 减 5 通用红包。","banks":["psbc","ecny"],"card_type":"both","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"weekly","weekdays":[6],"schedule_label":"每周六 / 数币不定期","path":"邮储信用卡 App / 邮储银行 App 搜「数币」"},{"id":"rec_cmbc_day","title":"民生「聚惠民生日」满减与全民生活领券","summary":"民生信用卡在全民生活 App 每日可领餐饮、话费、水电缴费立减券，消费达标可兑咖啡茶饮权益。","banks":["cmbc"],"card_type":"credit","category":"repay","value_hint":"约 ¥5~15","estimated_yuan":10.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每周/月度更新","path":"全民生活 App → 聚惠民生日"},{"id":"rec_hxb_weekly","title":"华夏「华彩生活」周二/周五支付立减与生活券","summary":"华夏信用卡在华彩生活 App 领餐饮、充值立减券，叠加微信/支付宝绑卡首刷及消费达标返刷卡金。","banks":["hxb"],"card_type":"credit","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"weekly","weekdays":[2,5],"schedule_label":"每周二、周五","path":"华彩生活 App → 首页优惠专区"},{"id":"rec_unionpay_62vip","title":"云闪付「62VIP 回本券」+ 每日签到积点换还款券","summary":"云闪付 62VIP 每月必领 6 元回本券（支持水电煤/信用卡还款/京东/美团），每日签到攒积点可换无门槛还款立减券。","banks":["unionpay"],"card_type":"both","category":"repay","value_hint":"月稳赚 ¥6~20","estimated_yuan":8.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月 1 日重置 + 每日签到","path":"云闪付 App → 我的 → 62VIP / 签到"},{"id":"rec_ecny_all","title":"数字人民币各银行钱包「月度通用满减红包」","summary":"在「数字人民币」App 开通工/农/中/建/交/邮储/招行钱包，各行每月轮番发放满 10 减 2、满 20 减 5 通用红包。","banks":["ecny"],"card_type":"debit","category":"lijian","value_hint":"约 ¥5~15","estimated_yuan":8.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月轮番发放","path":"数字人民币 App → 服务 → 消费红包"}]};
+  var FILE_PREVIEW_FALLBACK = {"updated_at":"2026-12-26 13:10","update_date":"2026-12-26","next_update_hint":"每 2 天北京时间 08:30 自动全网巡检更新","status":"success","warnings":[],"sources":{"realtime_feed":{"status":"success","count":19,"mirror":"http://www.0818tuan.com"},"news_rss":{"status":"success","count":6}},"stats":{"bank_count":18,"live_count":25,"recurring_count":23},"banks":[{"id":"icbc","name":"工商银行","short_name":"工行","group":"国有六大行","color":"#C8161D","app_name":"工银e生活 / 中国工商银行","supports_debit":true,"supports_credit":true},{"id":"ccb","name":"建设银行","short_name":"建行","group":"国有六大行","color":"#0066B3","app_name":"建行生活 / 中国建设银行","supports_debit":true,"supports_credit":true},{"id":"abc","name":"农业银行","short_name":"农行","group":"国有六大行","color":"#008E74","app_name":"中国农业银行","supports_debit":true,"supports_credit":true},{"id":"boc","name":"中国银行","short_name":"中行","group":"国有六大行","color":"#B81C22","app_name":"缤纷生活 / 中国银行","supports_debit":true,"supports_credit":true},{"id":"bocom","name":"交通银行","short_name":"交行","group":"国有六大行","color":"#1D3C85","app_name":"买单吧 / 交通银行","supports_debit":true,"supports_credit":true},{"id":"psbc","name":"邮储银行","short_name":"邮储","group":"国有六大行","color":"#007E41","app_name":"邮储信用卡 / 邮储银行","supports_debit":true,"supports_credit":true},{"id":"cmb","name":"招商银行","short_name":"招行","group":"主流股份行","color":"#C7162C","app_name":"掌上生活 / 招商银行","supports_debit":true,"supports_credit":true},{"id":"cgb","name":"广发银行","short_name":"广发","group":"主流股份行","color":"#A6192E","app_name":"发现精彩","supports_debit":true,"supports_credit":true},{"id":"citic","name":"中信银行","short_name":"中信","group":"主流股份行","color":"#D71920","app_name":"动卡空间","supports_debit":true,"supports_credit":true},{"id":"pingan","name":"平安银行","short_name":"平安","group":"主流股份行","color":"#EA5504","app_name":"平安口袋银行","supports_debit":true,"supports_credit":true},{"id":"spdb","name":"浦发银行","short_name":"浦发","group":"主流股份行","color":"#0A4DA2","app_name":"浦大喜奔","supports_debit":true,"supports_credit":true},{"id":"cib","name":"兴业银行","short_name":"兴业","group":"主流股份行","color":"#004A99","app_name":"兴业生活","supports_debit":true,"supports_credit":true},{"id":"ceb","name":"光大银行","short_name":"光大","group":"主流股份行","color":"#6A1B9A","app_name":"阳光惠生活","supports_debit":true,"supports_credit":true},{"id":"cmbc","name":"民生银行","short_name":"民生","group":"主流股份行","color":"#0077C8","app_name":"全民生活","supports_debit":true,"supports_credit":true},{"id":"hxb","name":"华夏银行","short_name":"华夏","group":"主流股份行","color":"#C62828","app_name":"华彩生活","supports_debit":true,"supports_credit":true},{"id":"local","name":"地方/城商行","short_name":"城商行","group":"主流股份行","color":"#475569","app_name":"各地方银行 App","supports_debit":true,"supports_credit":true},{"id":"unionpay","name":"云闪付 / 银联","short_name":"云闪付","group":"通用支付通道","color":"#E61E2B","app_name":"云闪付 App","supports_debit":true,"supports_credit":true},{"id":"ecny","name":"数字人民币","short_name":"数币","group":"通用支付通道","color":"#D97706","app_name":"数字人民币 App","supports_debit":true,"supports_credit":false}],"live_deals":[{"id":"xb_0e75b8816c","title":"中行白金上月3笔199领30元麦当劳代金券","summary":"点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。","banks":["boc"],"card_type":"credit","category":"dining","value_hint":"约 ¥30","estimated_yuan":30.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792323.html","published_at":"12-26 00:57","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_20443fd73a","title":"农行抽15.8微信立减金","summary":"打开APP-首页 热门活动-小穗邀您体验助手 下拉---小穗邀您体验助手 完成任务 抽立减金 好用荚果","banks":["abc"],"card_type":"both","category":"points","value_hint":"约 ¥15.8","estimated_yuan":15.8,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792375.html","published_at":"12-26 09:35","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_94ac855ad7","title":"10点浦发66生活一元购喜茶霸王","summary":"点开原文查看最新活动路径（对应 App：浦大喜奔），名额有限先到先得。","banks":["spdb"],"card_type":"credit","category":"dining","value_hint":"1元/1分购","estimated_yuan":15.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792385.html","published_at":"12-26 09:58","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_41458073e5","title":"建行生活大毛","summary":"热门活动下划。具体看图","banks":["ccb"],"card_type":"both","category":"lijian","value_hint":"热门大毛","estimated_yuan":15.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792314.html","published_at":"12-26 00:21","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_c694507ad8","title":"京东金融还款信用卡或白条农行储蓄卡2000立减2-50农行储","summary":"点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。","banks":["abc"],"card_type":"both","category":"repay","value_hint":"立减 ¥2~50","estimated_yuan":9.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792328.html","published_at":"12-26 01:33","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_63ae4b2d8d","title":"中信5元/大毛活动","summary":"rt","banks":["citic"],"card_type":"both","category":"lijian","value_hint":"约 ¥5","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792354.html","published_at":"12-26 08:16","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_e907a4be14","title":"1️⃣交行app搜索财富升级礼页面有几个浏览抽奖还有点评礼1","summary":"1️⃣交行app搜索财富升级礼 页面有几个浏览抽奖 还有点评礼100立减䋮 荬入确认后可领立减䋮 尽量荬入高门槛的，连同低门槛的奖励可以一起领 ‼️需要持有30天后才能赎回，跟数币理财一样 - 2️⃣交行app搜索数币理财 进去荬2w(需要持有30天) 持有3...","banks":["bocom"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792333.html","published_at":"12-26 02:27","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_dc4eb54b8b","title":"工行抽i豆有水!","summary":"工银e生活app，抽88888豆 亏了 找不到入口了","banks":["icbc"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792309.html","published_at":"12-26 00:12","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_f5aba7ac8d","title":"工行1元通用","summary":"点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。","banks":["icbc"],"card_type":"both","category":"lijian","value_hint":"约 ¥1","estimated_yuan":1.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792364.html","published_at":"12-26 09:06","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_e3e7f1e29d","title":"中行抽签有礼，刚中1立减","summary":"点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。","banks":["boc"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792214.html","published_at":"12-25 19:52","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_368a4b35df","title":"速度!农行信用卡20大毛","summary":"拼多多500返20。携程500返20 领取5分钟后使用 码子套不了吧 买什么 怎么套 注意 礼品卡不算程支付 以前吃过亏","banks":["abc"],"card_type":"credit","category":"lijian","value_hint":"约 ¥20","estimated_yuan":20.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791918.html","published_at":"12-26 10:33","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_4746dd7d71","title":"交行深圳客户，最多5次减1.99乘坐公交地铁优惠，一天一次，","summary":"交行深圳客户，最多5次减1.99乘坐公交地铁优惠，一天一次，有实际需求的可以关注一下 扫码可以跳转云闪付关注数量","banks":["bocom"],"card_type":"both","category":"travel","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792148.html","published_at":"12-25 17:27","is_new":true,"region":"guangdong","region_label":"广东·深圳"},{"id":"xb_bada396ef1","title":"支付宝积分99兑换中国银行立减金3元，又刷新了，没搞的去搞","summary":"点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。","banks":["boc"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792133.html","published_at":"12-25 16:50","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_91b74635c4","title":"云闪付积点抽奖，可以抽多次，玩赚中心横幅进去，点这个惊喜大红","summary":"云闪付积点抽奖，可以抽多次，首页横幅进去，点这个轮播的惊喜大红包，一堆0.9红包 另外两个基点活动都是坑积点的，玩这个就好了 这几天冷一下都懒了，今天薅毛时间都不足一小时","banks":["unionpay"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792130.html","published_at":"12-25 16:44","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_61b45aa70f","title":"浙江农行支付宝立减金","summary":"点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792118.html","published_at":"12-25 16:18","is_new":true,"region":"zhejiang","region_label":"浙江"},{"id":"xb_bfaa9b36f7","title":"民生App-搜:非凡礼遇现在有6积点换3元","summary":"民生αρρ-搜：非凡礼遇 现在有6积点换3元","banks":["cmbc","unionpay"],"card_type":"both","category":"points","value_hint":"约 ¥3","estimated_yuan":3.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2792152.html","published_at":"12-25 17:37","is_new":true,"region":"national","region_label":"全国通用"},{"id":"gn_4fa84aa856","title":"快来领取！平安信用卡6大消费券来啦！🎊 平安跨年礼· 全民消费券🎁⏰ 每天 10:00 领6大消费券省更多通…","summary":"快来领取！平安信用卡6大消费券来啦！🎊 平安跨年礼· 全民消费券🎁⏰ 每天 10:00 领6大消费券省更多通用消费券，至高立返30元旅行度假券，至高立减30元数码电子券，至高立减30元黄金珠宝券，至高立减30元本地生活券，至高立减15元闪购便利券，至高立减10元多","banks":["pingan"],"card_type":"credit","category":"lijian","value_hint":"约 ¥30","estimated_yuan":30.0,"source":"新浪网","url":"https://news.google.com/rss/articles/CBMiY0FVX3lxTE9ybnJqbllESXUxYWs5dnVVQUQ5bVF1cE5xR3kwc0VMa05WVTBpNWFJTWZvMFUyQUgyWWJrc3pZUm43VmpVa1YtYW5vLXJyazQydlJmR1FtR0lDOU1oZ0lJb25yMA?oc=5","published_at":"12-25","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_048f2969c2","title":"山东农行8元大毛","summary":"点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"约 ¥8","estimated_yuan":8.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791836.html","published_at":"12-26 08:20","is_new":true,"region":"shandong","region_label":"山东"},{"id":"xb_73a298d472","title":"招行抽奖","summary":"点开原文查看最新活动路径（对应 App：掌上生活 / 招商银行），名额有限先到先得。","banks":["cmb"],"card_type":"both","category":"points","value_hint":"限时优惠","estimated_yuan":5.0,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791819.html","published_at":"12-26 06:47","is_new":true,"region":"national","region_label":"全国通用"},{"id":"xb_52017f705e","title":"湖北农行立减金6.66","summary":"点开原文查看最新活动路径，名额有限先到先得。","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"约 ¥6.66","estimated_yuan":6.66,"source":"实时线报","url":"http://www.0818tuan.com/xbhd/2791765.html","published_at":"12-26 00:04","is_new":true,"region":"hubei","region_label":"湖北"},{"id":"gn_80776472d0","title":"六大场景至高11张消费券！平安银行信用卡送上跨年消费福利","summary":"来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["pingan"],"card_type":"credit","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"凤凰网","url":"https://news.google.com/rss/articles/CBMiT0FVX3lxTE9NVjc2VF9KTm9FSzQwLWZkemkzdTNkR1UxVVBQRkJaZFBVU3ZJVkNKMmFER2lhOXdVVFJONTdzWHBrUUhDWk80OWowMmROazA?oc=5","published_at":"12-24","is_new":true,"region":"national","region_label":"全国通用"},{"id":"gn_4ea249c4b2","title":"“交行福利季”以多元权益服务美好生活","summary":"来源：搜狐网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["bocom"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"搜狐网","url":"https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOHhhM2NZbUdPSUMwQmdpZlJVSm5ETHNVUGZoWHFld3plS1FoQ2t1Qk11a0g0YTNaa09JZWxpVWNaaHl6THlGXzJHdWgtMTdjT01HRXZIT0FLMHlLYWctLXY5cHFsQkxfZHZ5ck1oT1JzNVNBZXd6Q2UxWjFjeGpUOUpRTE5xeVQt?oc=5","published_at":"12-25","is_new":true,"region":"national","region_label":"全国通用"},{"id":"gn_28edf8ff31","title":"成都7大消费券今日发放！支付宝、云闪付、小程序…多平台可领","summary":"来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["unionpay"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"凤凰网","url":"https://news.google.com/rss/articles/CBMiTEFVX3lxTE9PQ196OU80SHJySmU5NS1TUGdiMktQRHY1QW5acWotNUFhUm9kbzRQU0Q1b0lla3M4c19RLVNHMXBCdDJjcUFURE1oYVg?oc=5","published_at":"12-18","is_new":false,"region":"sichuan","region_label":"四川·成都"},{"id":"gn_0dd79ed09b","title":"2027广东消费券领取平台汇总（云闪付+美团+抖音+同程+猫眼等等）","summary":"来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["unionpay"],"card_type":"both","category":"lijian","value_hint":"限时优惠","estimated_yuan":5.0,"source":"凤凰网","url":"https://news.google.com/rss/articles/CBMiTEFVX3lxTE1aeXprSFFRRHVsR3pFVE9UV1NsVkxKZ3Zod3Y2VXMzOXVLQm9DV3pKM3Vhc3ZMemhtaVRUdHFlN3FxcVJIcWFibDZSenM?oc=5","published_at":"12-16","is_new":false,"region":"guangdong","region_label":"广东"},{"id":"gn_9a8200cf83","title":"来瀑乡安顺，票根换好礼！云闪付传发票领消费券，住宿餐饮8折最高减100","summary":"来源：腾讯新闻 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。","banks":["unionpay"],"card_type":"both","category":"dining","value_hint":"最高减 ¥100","estimated_yuan":30.0,"source":"腾讯新闻","url":"https://news.google.com/rss/articles/CBMiVkFVX3lxTFBxUUtRem5JYjl4TUlGUWt5V0xOMXMtdzU4LXhhSExPN3dsbjluS254ZHpKRy1pZ292MVEwYUFib2hjN2lhazVPcUxZMG9DdU9PTEtLY2Fn?oc=5","published_at":"12-07","is_new":false,"region":"guizhou","region_label":"贵州·安顺"}],"recurring_deals":[{"id":"rec_cmb_wed50","title":"招行「周三5折」招牌饭票与茶饮半价","summary":"每周三 10:00 起在「掌上生活」App 精选页抢大牌餐饮 5 折代金券及茶饮立减券，名额充足实用度高。","banks":["cmb"],"card_type":"credit","category":"dining","value_hint":"5折 / 省¥20~50","estimated_yuan":25.0,"schedule_type":"weekly","weekdays":[3],"schedule_label":"每周三 10:00","path":"掌上生活 App → 精选 → 饭票 → 周三5折","region":"national","region_label":"全国通用"},{"id":"rec_cmb_daily","title":"招行每日签到领积分 + 还款金/消费券","summary":"招商银行 App 搜「热门活动」及掌上生活每日签到抽现金红包、积分与还款立减金，储蓄卡信用卡均参与。","banks":["cmb"],"card_type":"both","category":"lijian","value_hint":"月累计 ¥5~20","estimated_yuan":5.0,"schedule_type":"daily","weekdays":[],"schedule_label":"每日签到 / 月度重置","path":"招商银行 App → 热门活动 / 掌上生活 → 签到","region":"national","region_label":"全国通用"},{"id":"rec_ccb_huishengqian","title":"建行「惠省钱」低价购 36 元微信立减金礼包","summary":"每月可低至 0.99~9.9 元抽取 36 元微信立减金+善融券组合包，建行借记卡/信用卡公认每月必薅刚需大毛。","banks":["ccb"],"card_type":"both","category":"lijian","value_hint":"净赚 ¥15~30","estimated_yuan":20.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月 1 次（月初重置）","path":"中国建设银行 App → 搜索「惠省钱」","region":"national","region_label":"全国通用"},{"id":"rec_ccb_life","title":"建行生活 App 每日签到 + 满减外卖/商超券","summary":"建行生活 App 签到攒积分兑外卖/商超满减券（常见满20减6、满30减10），不限建行持卡人亦可叠加建行卡支付减。","banks":["ccb"],"card_type":"both","category":"dining","value_hint":"约 ¥6~15","estimated_yuan":8.0,"schedule_type":"daily","weekdays":[],"schedule_label":"每日可领 / 周末加码","path":"建行生活 App → 首页领券中心 / 签到","region":"national","region_label":"全国通用"},{"id":"rec_icbc_lijian","title":"工行月度微信立减金 + 任务中心抽 i 豆","summary":"中国工商银行 App「任务中心」完成浏览/签到攒 i 豆，可直接 1000 i豆=1元兑换微信立减金或京东E卡。","banks":["icbc"],"card_type":"both","category":"lijian","value_hint":"月省 ¥10~30","estimated_yuan":12.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月重置 / 每日任务","path":"中国工商银行 App → 搜索「任务中心」/「工银微金融」公众号","region":"national","region_label":"全国通用"},{"id":"rec_icbc_aigou","title":"工行「爱购周末 / 爱购消费季」满减立减","summary":"周末使用工行信用卡微信/支付宝/云闪付消费享随机立减或满减，工银e生活不定期发放商超餐饮满减券。","banks":["icbc"],"card_type":"credit","category":"dining","value_hint":"满减 ¥5~20","estimated_yuan":10.0,"schedule_type":"weekly","weekdays":[6,7],"schedule_label":"每周六、周日","path":"工银e生活 App → 爱购精选","region":"national","region_label":"全国通用"},{"id":"rec_abc_monthly","title":"农行掌银「月度会员礼」领微信/支付宝立减金","summary":"农业银行储蓄卡/信用卡按星级每月可在掌银「热门活动」与「小豆乐园」领 2~20 元微信立减金与支付券。","banks":["abc"],"card_type":"both","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月 1 日起重置","path":"中国农业银行 App → 热门活动 / 小豆乐园","region":"national","region_label":"全国通用"},{"id":"rec_abc_sat","title":"农行信用卡「周六美食半价」+ 天天返现","summary":"每周六上午在农行掌银信用卡频道领餐饮 5 折券（满100减50等），搭配天天返现达标领刷卡金。","banks":["abc"],"card_type":"credit","category":"dining","value_hint":"省 ¥15~50","estimated_yuan":20.0,"schedule_type":"weekly","weekdays":[6],"schedule_label":"每周六 10:00","path":"中国农业银行 App → 信用卡 → 浓情相伴/美食半价","region":"national","region_label":"全国通用"},{"id":"rec_boc_monthly","title":"中行「月月领微信立减金」+ 福仔云游记","summary":"中国银行 App 搜索「福仔云游记」和「微信立减金月月领」，1 元或免费领 5~20 元微信立减金/话费券。","banks":["boc"],"card_type":"both","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月重置","path":"中国银行 App → 生活 → 热门活动 / 福仔云游记","region":"national","region_label":"全国通用"},{"id":"rec_boc_platinum","title":"中行信用卡达标领 30 元餐饮/商超代金券","summary":"中行白金及以上信用卡上月消费达标（如 3 笔满 199 元），本月可在缤纷生活领取 30 元麦当劳/瑞幸/商超券。","banks":["boc"],"card_type":"credit","category":"dining","value_hint":"价值 ¥30","estimated_yuan":30.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月达标领取","path":"缤纷生活 App → 惠付 → 消费达标领好礼","region":"national","region_label":"全国通用"},{"id":"rec_bocom_fri","title":"交行「最红星期五」加油/超市/便利店 5折秒减","summary":"每周五在买单吧 App 抢最红星期五秒减券，覆盖中石化/中石油加油、大型商超、便利店与餐饮，单月最高省百元。","banks":["bocom"],"card_type":"credit","category":"travel","value_hint":"秒减 ¥10~50","estimated_yuan":20.0,"schedule_type":"weekly","weekdays":[5],"schedule_label":"每周五 10:00 / 11:00","path":"买单吧 App → 首页 → 最红星期五","region":"national","region_label":"全国通用"},{"id":"rec_cgb_fri","title":"广发「超级广发日」周五 5 折饭票/奶茶券","summary":"每周五在「发现精彩」App 抢大牌餐饮 5 折、星巴克/喜茶/瑞幸特惠券，广发信用卡经典招牌活动。","banks":["cgb"],"card_type":"credit","category":"dining","value_hint":"5折 / 省¥15~50","estimated_yuan":20.0,"schedule_type":"weekly","weekdays":[5],"schedule_label":"每周五 10:00","path":"发现精彩 App → 饭票 → 超级广发日","region":"national","region_label":"全国通用"},{"id":"rec_citic_9fen","title":"中信「9分享兑」9 积分兑咖啡/外卖/视频会员","summary":"中信信用卡达标获取权益后，用 9 积分即可在动卡空间兑换瑞幸、星巴克、美团外卖券或立减金。","banks":["citic"],"card_type":"credit","category":"points","value_hint":"价值 ¥15~30","estimated_yuan":20.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月达标兑换","path":"动卡空间 App → 精选 → 9分享兑","region":"national","region_label":"全国通用"},{"id":"rec_citic_365","title":"中信「精彩 365」周三/周六美食 5 折","summary":"每周三、周六在动卡空间抢全国热门餐饮 5 折代金券（满100减50、满50减25等）。","banks":["citic"],"card_type":"credit","category":"dining","value_hint":"省 ¥25~50","estimated_yuan":25.0,"schedule_type":"weekly","weekdays":[3,6],"schedule_label":"每周三、周六 10:00","path":"动卡空间 App → 精彩365","region":"national","region_label":"全国通用"},{"id":"rec_pingan_daily","title":"平安口袋银行「日日惊喜」+ 88 折加油/立减金","summary":"平安信用卡每月消费达标可抽消费券、微信立减金；好车主卡/车主卡可享每月指定加油 88 折返现。","banks":["pingan"],"card_type":"credit","category":"travel","value_hint":"月省 ¥15~50","estimated_yuan":20.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月消费达标","path":"平安口袋银行 App → 信用卡 → 日日惊喜","region":"national","region_label":"全国通用"},{"id":"rec_spdb_66","title":"浦发「66生活」每日 10 点一元购茶饮/立减金","summary":"浦大喜奔 App「66生活」专区每日 10 点开放 1 元购喜茶/霸王茶姬/瑞幸及商超立减券，周四叠加超6红包。","banks":["spdb"],"card_type":"credit","category":"dining","value_hint":"1元购 / 省¥15","estimated_yuan":15.0,"schedule_type":"weekly","weekdays":[4],"schedule_label":"每日 10:00 / 周四超6加码","path":"浦大喜奔 App → 66生活","region":"national","region_label":"全国通用"},{"id":"rec_cib_life","title":"兴业生活「积分兑饮品券」与 6 元观影","summary":"兴业信用卡可用积分在兴业生活兑换星巴克/瑞幸/喜茶饮品券，部分达标客户享 6 元电影票与打车立减。","banks":["cib"],"card_type":"credit","category":"points","value_hint":"约 ¥15~30","estimated_yuan":18.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月可兑","path":"兴业生活 App → 积分 / 权益中心","region":"national","region_label":"全国通用"},{"id":"rec_ceb_fri","title":"光大「约惠星期五」10 元享美食与微信立减","summary":"每周五在阳光惠生活 App 抢 10 元吃美食、满减商超券及支付宝/微信支付立减金。","banks":["ceb"],"card_type":"credit","category":"dining","value_hint":"省 ¥10~30","estimated_yuan":15.0,"schedule_type":"weekly","weekdays":[5],"schedule_label":"每周五 10:00","path":"阳光惠生活 App → 约惠星期五","region":"national","region_label":"全国通用"},{"id":"rec_psbc_home","title":"邮储「悦享家庭日」周六满减 + 邮储数币红包","summary":"每周六邮储信用卡享商超餐饮满减；开通邮储数字人民币钱包不定期发放满 10 减 1 / 满 20 减 5 通用红包。","banks":["psbc","ecny"],"card_type":"both","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"weekly","weekdays":[6],"schedule_label":"每周六 / 数币不定期","path":"邮储信用卡 App / 邮储银行 App 搜「数币」","region":"national","region_label":"全国通用"},{"id":"rec_cmbc_day","title":"民生「聚惠民生日」满减与全民生活领券","summary":"民生信用卡在全民生活 App 每日可领餐饮、话费、水电缴费立减券，消费达标可兑咖啡茶饮权益。","banks":["cmbc"],"card_type":"credit","category":"repay","value_hint":"约 ¥5~15","estimated_yuan":10.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每周/月度更新","path":"全民生活 App → 聚惠民生日","region":"national","region_label":"全国通用"},{"id":"rec_hxb_weekly","title":"华夏「华彩生活」周二/周五支付立减与生活券","summary":"华夏信用卡在华彩生活 App 领餐饮、充值立减券，叠加微信/支付宝绑卡首刷及消费达标返刷卡金。","banks":["hxb"],"card_type":"credit","category":"lijian","value_hint":"约 ¥5~20","estimated_yuan":10.0,"schedule_type":"weekly","weekdays":[2,5],"schedule_label":"每周二、周五","path":"华彩生活 App → 首页优惠专区","region":"national","region_label":"全国通用"},{"id":"rec_unionpay_62vip","title":"云闪付「62VIP 回本券」+ 每日签到积点换还款券","summary":"云闪付 62VIP 每月必领 6 元回本券（支持水电煤/信用卡还款/京东/美团），每日签到攒积点可换无门槛还款立减券。","banks":["unionpay"],"card_type":"both","category":"repay","value_hint":"月稳赚 ¥6~20","estimated_yuan":8.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月 1 日重置 + 每日签到","path":"云闪付 App → 我的 → 62VIP / 签到","region":"national","region_label":"全国通用"},{"id":"rec_ecny_all","title":"数字人民币各银行钱包「月度通用满减红包」","summary":"在「数字人民币」App 开通工/农/中/建/交/邮储/招行钱包，各行每月轮番发放满 10 减 2、满 20 减 5 通用红包。","banks":["ecny"],"card_type":"debit","category":"lijian","value_hint":"约 ¥5~15","estimated_yuan":8.0,"schedule_type":"monthly","weekdays":[],"schedule_label":"每月轮番发放","path":"数字人民币 App → 服务 → 消费红包","region":"national","region_label":"全国通用"}],"regions":[{"id":"beijing","name":"北京","hot":true,"cities":["北京","京城","海淀","朝阳","通州"]},{"id":"shanghai","name":"上海","hot":true,"cities":["上海","沪上","浦东","徐汇"]},{"id":"guangdong","name":"广东","hot":true,"cities":["广东","深圳","广州","东莞","佛山","珠海","惠州","中山"]},{"id":"zhejiang","name":"浙江","hot":true,"cities":["浙江","杭州","宁波","温州","嘉兴","绍兴","金华","台州"]},{"id":"jiangsu","name":"江苏","hot":true,"cities":["江苏","南京","苏州","无锡","常州","南通","徐州","扬州"]},{"id":"sichuan","name":"四川","hot":true,"cities":["四川","成都","绵阳","德阳","宜宾","南充","泸州","乐山"]},{"id":"shandong","name":"山东","hot":true,"cities":["山东","济南","青岛","烟台","潍坊","临沂","淄博","济宁"]},{"id":"hubei","name":"湖北","hot":true,"cities":["湖北","武汉","宜昌","襄阳","荆州","黄石","十堰","孝感"]},{"id":"tianjin","name":"天津","hot":false,"cities":["天津","滨海新区"]},{"id":"chongqing","name":"重庆","hot":false,"cities":["重庆","渝中","江北"]},{"id":"fujian","name":"福建","hot":false,"cities":["福建","福州","厦门","泉州","漳州","莆田","宁德","龙岩"]},{"id":"henan","name":"河南","hot":false,"cities":["河南","郑州","洛阳","南阳","许昌","新乡","开封","安阳"]},{"id":"hunan","name":"湖南","hot":false,"cities":["湖南","长沙","株洲","湘潭","衡阳","岳阳","常德","郴州"]},{"id":"anhui","name":"安徽","hot":false,"cities":["安徽","合肥","芜湖","蚌埠","马鞍山","安庆","阜阳","滁州"]},{"id":"hebei","name":"河北","hot":false,"cities":["河北","石家庄","唐山","保定","廊坊","沧州","邯郸","秦皇岛"]},{"id":"shaanxi","name":"陕西","hot":false,"cities":["陕西","西安","咸阳","宝鸡","榆林","渭南","延安","汉中"]},{"id":"liaoning","name":"辽宁","hot":false,"cities":["辽宁","沈阳","大连","鞍山","抚顺","锦州","营口","盘锦"]},{"id":"jiangxi","name":"江西","hot":false,"cities":["江西","南昌","赣州","九江","吉安","上饶","宜春","抚州"]},{"id":"guangxi","name":"广西","hot":false,"cities":["广西","南宁","柳州","桂林","玉林","北海","钦州","百色"]},{"id":"shanxi","name":"山西","hot":false,"cities":["山西","太原","大同","运城","临汾","长治","晋中","晋城"]},{"id":"yunnan","name":"云南","hot":false,"cities":["云南","昆明","曲靖","大理","玉溪","红河","丽江","西双版纳"]},{"id":"heilongjiang","name":"黑龙江","hot":false,"cities":["黑龙江","哈尔滨","大庆","齐齐哈尔","牡丹江","佳木斯"]},{"id":"jilin","name":"吉林","hot":false,"cities":["吉林","长春","延边","四平","通化","松原"]},{"id":"guizhou","name":"贵州","hot":false,"cities":["贵州","贵阳","遵义","安顺","毕节","六盘水","黔南","黔东南"]},{"id":"gansu","name":"甘肃","hot":false,"cities":["甘肃","兰州","天水","酒泉","庆阳","张掖"]},{"id":"neimenggu","name":"内蒙古","hot":false,"cities":["内蒙古","呼和浩特","包头","鄂尔多斯","赤峰","通辽","呼伦贝尔"]},{"id":"xinjiang","name":"新疆","hot":false,"cities":["新疆","乌鲁木齐","克拉玛依","喀什","伊犁","昌吉"]},{"id":"hainan","name":"海南","hot":false,"cities":["海南","海口","三亚","儋州","琼海"]},{"id":"ningxia","name":"宁夏","hot":false,"cities":["宁夏","银川","吴忠","石嘴山","中卫"]},{"id":"qinghai","name":"青海","hot":false,"cities":["青海","西宁","海东"]},{"id":"xizang","name":"西藏","hot":false,"cities":["西藏","拉萨","林芝","日喀则"]}]};
 })();

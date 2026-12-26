@@ -120,11 +120,20 @@
               <span class="switch-label">仅看我的卡</span>
             </label>
 
+            <button type="button" class="region-pill-btn" id="btn-region-radar" aria-label="设置所在地区过滤地方羊毛">
+              <span class="region-pin" aria-hidden="true">📍</span>
+              <span id="radar-region-text">设置地区</span>
+              <span class="region-caret" aria-hidden="true">▾</span>
+            </button>
+          </div>
+
+          <div class="filter-row-sub">
             <div class="type-segments" id="type-segments" role="group" aria-label="羊毛来源筛选">
               <button type="button" class="seg-btn active" data-source="all">全部</button>
               <button type="button" class="seg-btn" data-source="live">实时线报</button>
               <button type="button" class="seg-btn" data-source="recurring">周期必薅</button>
             </div>
+            <span class="region-hidden-hint hidden tabular" id="region-hidden-hint"></span>
           </div>
 
           <div class="category-pills" id="category-pills" role="group" aria-label="羊毛分类筛选">
@@ -159,6 +168,15 @@
           </div>
 
           <div class="selected-chips-wrap" id="selected-cards-preview"></div>
+
+          <!-- Region Setting Inside Wallet -->
+          <div class="wallet-region-bar">
+            <div class="wallet-region-info">
+              <span class="wallet-region-label">📍 常驻地区</span>
+              <strong id="wallet-region-value">不限（看全部省市）</strong>
+            </div>
+            <button type="button" class="text-btn" id="btn-region-wallet">切换地区 ›</button>
+          </div>
 
           <div class="preset-row">
             <button type="button" class="preset-btn" data-preset="debit_basic">储蓄卡刚需党</button>
@@ -354,6 +372,35 @@
         </div>
         <button type="submit" class="modal-btn-primary">确认打卡计入账本</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Region Selection Modal -->
+  <div class="modal-backdrop hidden" id="region-modal" role="dialog" aria-modal="true" aria-labelledby="region-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" id="region-modal-title">设置你的常驻地区</h3>
+          <p class="modal-sub">选中后将展示「全国通用 + 本地专属」羊毛，自动屏蔽其他省市限领活动</p>
+        </div>
+        <button type="button" class="close-btn" id="region-modal-close" aria-label="关闭窗口">×</button>
+      </div>
+
+      <div class="wallet-search-box" style="margin-bottom:10px;box-shadow:none;background:var(--bg-subtle)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="text" id="region-search-input" class="wallet-search-input" placeholder="输入省或城市名（如 广东 / 深圳 / 杭州 / 成都）" autocomplete="off">
+        <button type="button" class="search-clear-btn hidden" id="region-search-clear" aria-label="清空">×</button>
+      </div>
+
+      <button type="button" class="region-all-btn" id="btn-region-all" data-pick-region="all">
+        <span>🌐 不限地区（显示全国 + 全部省市羊毛）</span>
+        <span class="region-check hidden" id="region-all-check">✓</span>
+      </button>
+
+      <div id="region-modal-body"></div>
     </div>
   </div>
 

@@ -175,6 +175,49 @@ BANKS: List[Dict[str, Any]] = [
 
 BANK_BY_ID = {b["id"]: b for b in BANKS}
 
+# 31 Mainland Provinces/Municipalities with major city aliases for automatic region tagging
+REGIONS: List[Dict[str, Any]] = [
+    {"id": "beijing", "name": "北京", "hot": True, "keywords": ["北京", "京城", "海淀", "朝阳", "通州"]},
+    {"id": "shanghai", "name": "上海", "hot": True, "keywords": ["上海", "沪上", "浦东", "徐汇"]},
+    {"id": "guangdong", "name": "广东", "hot": True, "keywords": ["广东", "深圳", "广州", "东莞", "佛山", "珠海", "惠州", "中山", "汕头", "湛江", "江门", "茂名", "肇庆", "梅州", "清远"]},
+    {"id": "zhejiang", "name": "浙江", "hot": True, "keywords": ["浙江", "杭州", "宁波", "温州", "嘉兴", "绍兴", "金华", "台州", "湖州", "舟山", "衢州", "丽水"]},
+    {"id": "jiangsu", "name": "江苏", "hot": True, "keywords": ["江苏", "南京", "苏州", "无锡", "常州", "南通", "徐州", "扬州", "盐城", "泰州", "镇江", "淮安", "连云港", "宿迁"]},
+    {"id": "sichuan", "name": "四川", "hot": True, "keywords": ["四川", "成都", "绵阳", "德阳", "宜宾", "南充", "泸州", "乐山", "资阳", "眉山", "达州"]},
+    {"id": "shandong", "name": "山东", "hot": True, "keywords": ["山东", "济南", "青岛", "烟台", "潍坊", "临沂", "淄博", "济宁", "威海", "泰安", "德州", "聊城", "日照"]},
+    {"id": "hubei", "name": "湖北", "hot": True, "keywords": ["湖北", "武汉", "宜昌", "襄阳", "荆州", "黄石", "十堰", "孝感", "荆门", "黄冈", "咸宁"]},
+    {"id": "tianjin", "name": "天津", "hot": False, "keywords": ["天津", "滨海新区"]},
+    {"id": "chongqing", "name": "重庆", "hot": False, "keywords": ["重庆", "渝中", "江北"]},
+    {"id": "fujian", "name": "福建", "hot": False, "keywords": ["福建", "福州", "厦门", "泉州", "漳州", "莆田", "宁德", "龙岩", "三明", "南平"]},
+    {"id": "henan", "name": "河南", "hot": False, "keywords": ["河南", "郑州", "洛阳", "南阳", "许昌", "新乡", "开封", "安阳", "商丘", "平顶山", "信阳"]},
+    {"id": "hunan", "name": "湖南", "hot": False, "keywords": ["湖南", "长沙", "株洲", "湘潭", "衡阳", "岳阳", "常德", "郴州", "邵阳", "益阳", "永州"]},
+    {"id": "anhui", "name": "安徽", "hot": False, "keywords": ["安徽", "合肥", "芜湖", "蚌埠", "马鞍山", "安庆", "阜阳", "滁州", "宿州", "六安", "宣城"]},
+    {"id": "hebei", "name": "河北", "hot": False, "keywords": ["河北", "石家庄", "唐山", "保定", "廊坊", "沧州", "邯郸", "秦皇岛", "邢台", "张家口", "承德"]},
+    {"id": "shaanxi", "name": "陕西", "hot": False, "keywords": ["陕西", "西安", "咸阳", "宝鸡", "榆林", "渭南", "延安", "汉中", "安康"]},
+    {"id": "liaoning", "name": "辽宁", "hot": False, "keywords": ["辽宁", "沈阳", "大连", "鞍山", "抚顺", "锦州", "营口", "盘锦", "丹东"]},
+    {"id": "jiangxi", "name": "江西", "hot": False, "keywords": ["江西", "南昌", "赣州", "九江", "吉安", "上饶", "宜春", "抚州", "景德镇", "萍乡"]},
+    {"id": "guangxi", "name": "广西", "hot": False, "keywords": ["广西", "南宁", "柳州", "桂林", "玉林", "北海", "钦州", "百色", "梧州"]},
+    {"id": "shanxi", "name": "山西", "hot": False, "keywords": ["山西", "太原", "大同", "运城", "临汾", "长治", "晋中", "晋城"]},
+    {"id": "yunnan", "name": "云南", "hot": False, "keywords": ["云南", "昆明", "曲靖", "大理", "玉溪", "红河", "丽江", "西双版纳"]},
+    {"id": "heilongjiang", "name": "黑龙江", "hot": False, "keywords": ["黑龙江", "哈尔滨", "大庆", "齐齐哈尔", "牡丹江", "佳木斯"]},
+    {"id": "jilin", "name": "吉林", "hot": False, "keywords": ["吉林", "长春", "延边", "四平", "通化", "松原"]},
+    {"id": "guizhou", "name": "贵州", "hot": False, "keywords": ["贵州", "贵阳", "遵义", "安顺", "毕节", "六盘水", "黔南", "黔东南"]},
+    {"id": "gansu", "name": "甘肃", "hot": False, "keywords": ["甘肃", "兰州", "天水", "酒泉", "庆阳", "张掖"]},
+    {"id": "neimenggu", "name": "内蒙古", "hot": False, "keywords": ["内蒙古", "呼和浩特", "包头", "鄂尔多斯", "赤峰", "通辽", "呼伦贝尔"]},
+    {"id": "xinjiang", "name": "新疆", "hot": False, "keywords": ["新疆", "乌鲁木齐", "克拉玛依", "喀什", "伊犁", "昌吉"]},
+    {"id": "hainan", "name": "海南", "hot": False, "keywords": ["海南", "海口", "三亚", "儋州", "琼海"]},
+    {"id": "ningxia", "name": "宁夏", "hot": False, "keywords": ["宁夏", "银川", "吴忠", "石嘴山", "中卫"]},
+    {"id": "qinghai", "name": "青海", "hot": False, "keywords": ["青海", "西宁", "海东"]},
+    {"id": "xizang", "name": "西藏", "hot": False, "keywords": ["西藏", "拉萨", "林芝", "日喀则"]},
+]
+
+# Avoid false-positive region hits on bank names containing city words (e.g. 北京银行 / 上海银行 / 宁波银行)
+BANK_CITY_FALSE_POSITIVES = [
+    "北京银行", "上海银行", "宁波银行", "江苏银行", "南京银行", "杭州银行",
+    "徽商银行", "广州银行", "成都银行", "重庆银行", "青岛银行", "长沙银行",
+    "郑州银行", "西安银行", "兰州银行", "贵州银行", "苏州银行", "天津银行",
+    "哈尔滨银行", "盛京银行", "齐鲁银行", "中原银行", "汉口银行", "湖北银行",
+]
+
 # Chinese Wool Community Anti-Filter Slang -> Clean Readable Text
 SLANG_REPLACEMENTS: List[Tuple[str, str]] = [
     (r"V\.x|v\.x|VX|vx|威信|微芯", "微信"),
@@ -581,6 +624,24 @@ def detect_banks(text: str) -> List[str]:
     return matched
 
 
+def detect_region(text: str) -> Tuple[str, str]:
+    """
+    Detect province/city restriction from deal text.
+    Returns (region_id, region_label), e.g. ('guangdong', '广东·深圳') or ('national', '全国通用').
+    """
+    cleaned = str(text or "")
+    for bank_name in BANK_CITY_FALSE_POSITIVES:
+        cleaned = cleaned.replace(bank_name, "")
+    # Also avoid false hits like "中国银行" matching nothing or "中行"
+    for reg in REGIONS:
+        for kw in reg["keywords"]:
+            if kw in cleaned:
+                if kw == reg["name"]:
+                    return reg["id"], reg["name"]
+                return reg["id"], f"{reg['name']}·{kw}"
+    return "national", "全国通用"
+
+
 def detect_card_type(text: str, matched_banks: List[str]) -> str:
     has_credit = any(k in text for k in ["信用卡", "白金", "刷卡金", "掌上生活", "买单吧", "发现精彩", "动卡空间", "浦大喜奔", "兴业生活", "阳光惠生活", "全民生活", "最红", "9分享兑", "66生活", "龙卡"])
     has_debit = any(k in text for k in ["储蓄卡", "借记卡", "工资卡", "数币", "数字人民币", "一类卡"])
@@ -697,10 +758,11 @@ def _fetch_0818_detail_snippet(session: requests.Session, url: str) -> str:
             return ""
         text = re.sub(r"<[^>]+>", " ", m.group(1))
         text = normalize_wool_slang(text)
-        # Strip bare URLs and excess noise
+        # Strip prev/next post navigation links and boilerplate
+        text = re.split(r"上一篇[：:]|下一篇[：:]|加入收藏|相关推荐|免责声明", text)[0]
         text = re.sub(r"https?://\S+", "", text)
         text = re.sub(r"\s+", " ", text).strip()
-        return text[:130] + ("..." if len(text) > 130 else "")
+        return text[:115] + ("..." if len(text) > 115 else "")
     except Exception:
         return ""
 
@@ -788,6 +850,7 @@ def fetch_0818tuan_deals(max_pages: int = 16) -> Tuple[List[Dict[str, Any]], str
 
             display_title = clean_title if len(clean_title) <= 58 else clean_title[:56] + "…"
             extra_summary = clean_title if len(clean_title) > 58 else ""
+            reg_id, reg_label = detect_region(clean_title)
 
             raw_deals.append(
                 {
@@ -797,6 +860,8 @@ def fetch_0818tuan_deals(max_pages: int = 16) -> Tuple[List[Dict[str, Any]], str
                     "banks": banks,
                     "card_type": detect_card_type(clean_title, banks),
                     "category": detect_category(clean_title),
+                    "region": reg_id,
+                    "region_label": reg_label,
                     "value_hint": val_hint,
                     "estimated_yuan": round(est_yuan, 1),
                     "source": "实时线报",
@@ -816,6 +881,11 @@ def fetch_0818tuan_deals(max_pages: int = 16) -> Tuple[List[Dict[str, Any]], str
             snippet = fut.result()
             if snippet and snippet != deal["title"]:
                 deal["summary"] = snippet
+                if deal.get("region") == "national":
+                    r_id, r_lbl = detect_region(snippet)
+                    if r_id != "national":
+                        deal["region"] = r_id
+                        deal["region_label"] = r_lbl
 
     for d in raw_deals:
         if not d["summary"]:
@@ -881,6 +951,7 @@ def fetch_google_news_bank_deals() -> List[Dict[str, Any]]:
                     pass
 
             val_hint, est_yuan = extract_value_hint(title)
+            reg_id, reg_label = detect_region(title)
             display_title = title if len(title) <= 56 else title[:54] + "…"
             summary_txt = (
                 f"{title}（来源：{source_name}）"
@@ -895,6 +966,8 @@ def fetch_google_news_bank_deals() -> List[Dict[str, Any]]:
                     "banks": banks,
                     "card_type": detect_card_type(title, banks),
                     "category": detect_category(title),
+                    "region": reg_id,
+                    "region_label": reg_label,
                     "value_hint": val_hint,
                     "estimated_yuan": round(est_yuan, 1),
                     "source": source_name if len(source_name) <= 10 else "银行资讯",
@@ -934,10 +1007,12 @@ def send_push_notifications(live_deals: List[Dict[str, Any]], updated_at: str) -
 
     my_banks_raw = os.environ.get("MY_BANKS", "").strip()
     my_banks = {x.strip().lower() for x in my_banks_raw.split(",") if x.strip()} if my_banks_raw else set()
+    my_region = os.environ.get("MY_REGION", "").strip().lower()
 
     picked = [
         d for d in live_deals
-        if not my_banks or any(b in my_banks for b in d.get("banks", []))
+        if (not my_banks or any(b in my_banks for b in d.get("banks", [])))
+        and (not my_region or d.get("region", "national") in ("national", my_region))
     ][:8]
     if not picked:
         picked = live_deals[:6]
@@ -1037,10 +1112,18 @@ def main() -> None:
         item = {k: v for k, v in d.items() if k != "priority"}
         cleaned_live.append(item)
 
-    # Strip internal keyword lists from public banks catalog
+    # Strip internal keyword lists from public banks & regions catalogs
     public_banks = [
         {k: v for k, v in b.items() if k != "keywords"}
         for b in BANKS
+    ]
+    public_regions = [
+        {"id": r["id"], "name": r["name"], "hot": r["hot"], "cities": r["keywords"][:8]}
+        for r in REGIONS
+    ]
+    recurring_with_region = [
+        {**r, "region": r.get("region", "national"), "region_label": r.get("region_label", "全国通用")}
+        for r in RECURRING_DEALS
     ]
 
     overall_status = "success" if not warnings else "partial"
@@ -1055,11 +1138,12 @@ def main() -> None:
         "stats": {
             "bank_count": len(public_banks),
             "live_count": len(cleaned_live),
-            "recurring_count": len(RECURRING_DEALS),
+            "recurring_count": len(recurring_with_region),
         },
+        "regions": public_regions,
         "banks": public_banks,
         "live_deals": cleaned_live[:50],
-        "recurring_deals": RECURRING_DEALS,
+        "recurring_deals": recurring_with_region,
     }
 
     atomic_write_json(DEALS_PATH, payload)

@@ -217,12 +217,14 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792323.html",
       "published_at": "12-26 00:57",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_20443fd73a",
       "title": "农行抽15.8微信立减金",
-      "summary": "打开APP-首页 热门活动-小穗邀您体验助手 下拉---小穗邀您体验助手 完成任务 抽立减金 好用荚果 加入收藏 上一篇： 广州酒家薄盐双珍腊味礼盒400g 29.5元 安徽等地区买一送一 下一篇： 先领2张尤惠卷 金典纯牛奶250ml*16盒.选1拍2件 任...",
+      "summary": "打开APP-首页 热门活动-小穗邀您体验助手 下拉---小穗邀您体验助手 完成任务 抽立减金 好用荚果",
       "banks": [
         "abc"
       ],
@@ -233,7 +235,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792375.html",
       "published_at": "12-26 09:35",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_94ac855ad7",
@@ -249,12 +253,14 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792385.html",
       "published_at": "12-26 09:58",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_41458073e5",
       "title": "建行生活大毛",
-      "summary": "热门活动下划。具体看图 加入收藏 上一篇： plus 200-30彩云消费券 5立减券-去使用-点黄色立减标 下一篇： 兴业继续",
+      "summary": "热门活动下划。具体看图",
       "banks": [
         "ccb"
       ],
@@ -265,7 +271,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792314.html",
       "published_at": "12-26 00:21",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_c694507ad8",
@@ -281,12 +289,14 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792328.html",
       "published_at": "12-26 01:33",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_63ae4b2d8d",
       "title": "中信5元/大毛活动",
-      "summary": "rt 加入收藏 上一篇： 微信摇一摇工行信用卡出 下一篇： 支付宝红包周末加码2~10元最近几天都有✅人人有份",
+      "summary": "rt",
       "banks": [
         "citic"
       ],
@@ -297,7 +307,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792354.html",
       "published_at": "12-26 08:16",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_e907a4be14",
@@ -313,12 +325,14 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792333.html",
       "published_at": "12-26 02:27",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_dc4eb54b8b",
       "title": "工行抽i豆有水!",
-      "summary": "工银e生活app，抽88888豆 亏了 找不到入口了 加入收藏 上一篇： 大象9OQH0R 下一篇： 12.26京东拍卖",
+      "summary": "工银e生活app，抽88888豆 亏了 找不到入口了",
       "banks": [
         "icbc"
       ],
@@ -329,7 +343,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792309.html",
       "published_at": "12-26 00:12",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_f5aba7ac8d",
@@ -345,7 +361,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792364.html",
       "published_at": "12-26 09:06",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_e3e7f1e29d",
@@ -361,12 +379,14 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792214.html",
       "published_at": "12-25 19:52",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_368a4b35df",
       "title": "速度!农行信用卡20大毛",
-      "summary": "拼多多500返20。携程500返20 领取5分钟后使用 码子套不了吧 买什么 怎么套 注意 礼品卡不算程支付 以前吃过亏 加入收藏 上一篇： 支付宝搜:辞旧迎新来玩三冰 下一篇： 同程摸鱼今日暗号:楚门的世界",
+      "summary": "拼多多500返20。携程500返20 领取5分钟后使用 码子套不了吧 买什么 怎么套 注意 礼品卡不算程支付 以前吃过亏",
       "banks": [
         "abc"
       ],
@@ -377,7 +397,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2791918.html",
       "published_at": "12-26 10:33",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_4746dd7d71",
@@ -393,7 +415,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792148.html",
       "published_at": "12-25 17:27",
-      "is_new": true
+      "is_new": true,
+      "region": "guangdong",
+      "region_label": "广东·深圳"
     },
     {
       "id": "xb_bada396ef1",
@@ -409,7 +433,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792133.html",
       "published_at": "12-25 16:50",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_91b74635c4",
@@ -425,7 +451,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792130.html",
       "published_at": "12-25 16:44",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_61b45aa70f",
@@ -441,7 +469,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792118.html",
       "published_at": "12-25 16:18",
-      "is_new": true
+      "is_new": true,
+      "region": "zhejiang",
+      "region_label": "浙江"
     },
     {
       "id": "xb_bfaa9b36f7",
@@ -458,7 +488,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792152.html",
       "published_at": "12-25 17:37",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "gn_4fa84aa856",
@@ -474,7 +506,9 @@
       "source": "新浪网",
       "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9ybnJqbllESXUxYWs5dnVVQUQ5bVF1cE5xR3kwc0VMa05WVTBpNWFJTWZvMFUyQUgyWWJrc3pZUm43VmpVa1YtYW5vLXJyazQydlJmR1FtR0lDOU1oZ0lJb25yMA?oc=5",
       "published_at": "12-25",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_048f2969c2",
@@ -490,7 +524,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2791836.html",
       "published_at": "12-26 08:20",
-      "is_new": true
+      "is_new": true,
+      "region": "shandong",
+      "region_label": "山东"
     },
     {
       "id": "xb_73a298d472",
@@ -506,12 +542,14 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2791819.html",
       "published_at": "12-26 06:47",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "xb_52017f705e",
       "title": "湖北农行立减金6.66",
-      "summary": "加入收藏 上一篇： 领69-10券 三只松鼠坚果零食礼盒1400g 拍2件59.8元 折 下一篇： 支付宝 4元",
+      "summary": "点开原文查看最新活动路径，名额有限先到先得。",
       "banks": [
         "abc"
       ],
@@ -522,7 +560,9 @@
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2791765.html",
       "published_at": "12-26 00:04",
-      "is_new": true
+      "is_new": true,
+      "region": "hubei",
+      "region_label": "湖北"
     },
     {
       "id": "gn_80776472d0",
@@ -538,7 +578,9 @@
       "source": "凤凰网",
       "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9NVjc2VF9KTm9FSzQwLWZkemkzdTNkR1UxVVBQRkJaZFBVU3ZJVkNKMmFER2lhOXdVVFJONTdzWHBrUUhDWk80OWowMmROazA?oc=5",
       "published_at": "12-24",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "gn_4ea249c4b2",
@@ -554,7 +596,9 @@
       "source": "搜狐网",
       "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOHhhM2NZbUdPSUMwQmdpZlJVSm5ETHNVUGZoWHFld3plS1FoQ2t1Qk11a0g0YTNaa09JZWxpVWNaaHl6THlGXzJHdWgtMTdjT01HRXZIT0FLMHlLYWctLXY5cHFsQkxfZHZ5ck1oT1JzNVNBZXd6Q2UxWjFjeGpUOUpRTE5xeVQt?oc=5",
       "published_at": "12-25",
-      "is_new": true
+      "is_new": true,
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "gn_28edf8ff31",
@@ -570,7 +614,9 @@
       "source": "凤凰网",
       "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9PQ196OU80SHJySmU5NS1TUGdiMktQRHY1QW5acWotNUFhUm9kbzRQU0Q1b0lla3M4c19RLVNHMXBCdDJjcUFURE1oYVg?oc=5",
       "published_at": "12-18",
-      "is_new": false
+      "is_new": false,
+      "region": "sichuan",
+      "region_label": "四川·成都"
     },
     {
       "id": "gn_0dd79ed09b",
@@ -586,7 +632,9 @@
       "source": "凤凰网",
       "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE1aeXprSFFRRHVsR3pFVE9UV1NsVkxKZ3Zod3Y2VXMzOXVLQm9DV3pKM3Vhc3ZMemhtaVRUdHFlN3FxcVJIcWFibDZSenM?oc=5",
       "published_at": "12-16",
-      "is_new": false
+      "is_new": false,
+      "region": "guangdong",
+      "region_label": "广东"
     },
     {
       "id": "gn_9a8200cf83",
@@ -602,7 +650,9 @@
       "source": "腾讯新闻",
       "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBxUUtRem5JYjl4TUlGUWt5V0xOMXMtdzU4LXhhSExPN3dsbjluS254ZHpKRy1pZ292MVEwYUFib2hjN2lhazVPcUxZMG9DdU9PTEtLY2Fn?oc=5",
       "published_at": "12-07",
-      "is_new": false
+      "is_new": false,
+      "region": "guizhou",
+      "region_label": "贵州·安顺"
     }
   ],
   "recurring_deals": [
@@ -622,7 +672,9 @@
         3
       ],
       "schedule_label": "每周三 10:00",
-      "path": "掌上生活 App → 精选 → 饭票 → 周三5折"
+      "path": "掌上生活 App → 精选 → 饭票 → 周三5折",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_cmb_daily",
@@ -638,7 +690,9 @@
       "schedule_type": "daily",
       "weekdays": [],
       "schedule_label": "每日签到 / 月度重置",
-      "path": "招商银行 App → 热门活动 / 掌上生活 → 签到"
+      "path": "招商银行 App → 热门活动 / 掌上生活 → 签到",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_ccb_huishengqian",
@@ -654,7 +708,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月 1 次（月初重置）",
-      "path": "中国建设银行 App → 搜索「惠省钱」"
+      "path": "中国建设银行 App → 搜索「惠省钱」",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_ccb_life",
@@ -670,7 +726,9 @@
       "schedule_type": "daily",
       "weekdays": [],
       "schedule_label": "每日可领 / 周末加码",
-      "path": "建行生活 App → 首页领券中心 / 签到"
+      "path": "建行生活 App → 首页领券中心 / 签到",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_icbc_lijian",
@@ -686,7 +744,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月重置 / 每日任务",
-      "path": "中国工商银行 App → 搜索「任务中心」/「工银微金融」公众号"
+      "path": "中国工商银行 App → 搜索「任务中心」/「工银微金融」公众号",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_icbc_aigou",
@@ -705,7 +765,9 @@
         7
       ],
       "schedule_label": "每周六、周日",
-      "path": "工银e生活 App → 爱购精选"
+      "path": "工银e生活 App → 爱购精选",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_abc_monthly",
@@ -721,7 +783,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月 1 日起重置",
-      "path": "中国农业银行 App → 热门活动 / 小豆乐园"
+      "path": "中国农业银行 App → 热门活动 / 小豆乐园",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_abc_sat",
@@ -739,7 +803,9 @@
         6
       ],
       "schedule_label": "每周六 10:00",
-      "path": "中国农业银行 App → 信用卡 → 浓情相伴/美食半价"
+      "path": "中国农业银行 App → 信用卡 → 浓情相伴/美食半价",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_boc_monthly",
@@ -755,7 +821,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月重置",
-      "path": "中国银行 App → 生活 → 热门活动 / 福仔云游记"
+      "path": "中国银行 App → 生活 → 热门活动 / 福仔云游记",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_boc_platinum",
@@ -771,7 +839,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月达标领取",
-      "path": "缤纷生活 App → 惠付 → 消费达标领好礼"
+      "path": "缤纷生活 App → 惠付 → 消费达标领好礼",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_bocom_fri",
@@ -789,7 +859,9 @@
         5
       ],
       "schedule_label": "每周五 10:00 / 11:00",
-      "path": "买单吧 App → 首页 → 最红星期五"
+      "path": "买单吧 App → 首页 → 最红星期五",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_cgb_fri",
@@ -807,7 +879,9 @@
         5
       ],
       "schedule_label": "每周五 10:00",
-      "path": "发现精彩 App → 饭票 → 超级广发日"
+      "path": "发现精彩 App → 饭票 → 超级广发日",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_citic_9fen",
@@ -823,7 +897,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月达标兑换",
-      "path": "动卡空间 App → 精选 → 9分享兑"
+      "path": "动卡空间 App → 精选 → 9分享兑",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_citic_365",
@@ -842,7 +918,9 @@
         6
       ],
       "schedule_label": "每周三、周六 10:00",
-      "path": "动卡空间 App → 精彩365"
+      "path": "动卡空间 App → 精彩365",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_pingan_daily",
@@ -858,7 +936,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月消费达标",
-      "path": "平安口袋银行 App → 信用卡 → 日日惊喜"
+      "path": "平安口袋银行 App → 信用卡 → 日日惊喜",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_spdb_66",
@@ -876,7 +956,9 @@
         4
       ],
       "schedule_label": "每日 10:00 / 周四超6加码",
-      "path": "浦大喜奔 App → 66生活"
+      "path": "浦大喜奔 App → 66生活",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_cib_life",
@@ -892,7 +974,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月可兑",
-      "path": "兴业生活 App → 积分 / 权益中心"
+      "path": "兴业生活 App → 积分 / 权益中心",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_ceb_fri",
@@ -910,7 +994,9 @@
         5
       ],
       "schedule_label": "每周五 10:00",
-      "path": "阳光惠生活 App → 约惠星期五"
+      "path": "阳光惠生活 App → 约惠星期五",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_psbc_home",
@@ -929,7 +1015,9 @@
         6
       ],
       "schedule_label": "每周六 / 数币不定期",
-      "path": "邮储信用卡 App / 邮储银行 App 搜「数币」"
+      "path": "邮储信用卡 App / 邮储银行 App 搜「数币」",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_cmbc_day",
@@ -945,7 +1033,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每周/月度更新",
-      "path": "全民生活 App → 聚惠民生日"
+      "path": "全民生活 App → 聚惠民生日",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_hxb_weekly",
@@ -964,7 +1054,9 @@
         5
       ],
       "schedule_label": "每周二、周五",
-      "path": "华彩生活 App → 首页优惠专区"
+      "path": "华彩生活 App → 首页优惠专区",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_unionpay_62vip",
@@ -980,7 +1072,9 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月 1 日重置 + 每日签到",
-      "path": "云闪付 App → 我的 → 62VIP / 签到"
+      "path": "云闪付 App → 我的 → 62VIP / 签到",
+      "region": "national",
+      "region_label": "全国通用"
     },
     {
       "id": "rec_ecny_all",
@@ -996,7 +1090,434 @@
       "schedule_type": "monthly",
       "weekdays": [],
       "schedule_label": "每月轮番发放",
-      "path": "数字人民币 App → 服务 → 消费红包"
+      "path": "数字人民币 App → 服务 → 消费红包",
+      "region": "national",
+      "region_label": "全国通用"
+    }
+  ],
+  "regions": [
+    {
+      "id": "beijing",
+      "name": "北京",
+      "hot": true,
+      "cities": [
+        "北京",
+        "京城",
+        "海淀",
+        "朝阳",
+        "通州"
+      ]
+    },
+    {
+      "id": "shanghai",
+      "name": "上海",
+      "hot": true,
+      "cities": [
+        "上海",
+        "沪上",
+        "浦东",
+        "徐汇"
+      ]
+    },
+    {
+      "id": "guangdong",
+      "name": "广东",
+      "hot": true,
+      "cities": [
+        "广东",
+        "深圳",
+        "广州",
+        "东莞",
+        "佛山",
+        "珠海",
+        "惠州",
+        "中山"
+      ]
+    },
+    {
+      "id": "zhejiang",
+      "name": "浙江",
+      "hot": true,
+      "cities": [
+        "浙江",
+        "杭州",
+        "宁波",
+        "温州",
+        "嘉兴",
+        "绍兴",
+        "金华",
+        "台州"
+      ]
+    },
+    {
+      "id": "jiangsu",
+      "name": "江苏",
+      "hot": true,
+      "cities": [
+        "江苏",
+        "南京",
+        "苏州",
+        "无锡",
+        "常州",
+        "南通",
+        "徐州",
+        "扬州"
+      ]
+    },
+    {
+      "id": "sichuan",
+      "name": "四川",
+      "hot": true,
+      "cities": [
+        "四川",
+        "成都",
+        "绵阳",
+        "德阳",
+        "宜宾",
+        "南充",
+        "泸州",
+        "乐山"
+      ]
+    },
+    {
+      "id": "shandong",
+      "name": "山东",
+      "hot": true,
+      "cities": [
+        "山东",
+        "济南",
+        "青岛",
+        "烟台",
+        "潍坊",
+        "临沂",
+        "淄博",
+        "济宁"
+      ]
+    },
+    {
+      "id": "hubei",
+      "name": "湖北",
+      "hot": true,
+      "cities": [
+        "湖北",
+        "武汉",
+        "宜昌",
+        "襄阳",
+        "荆州",
+        "黄石",
+        "十堰",
+        "孝感"
+      ]
+    },
+    {
+      "id": "tianjin",
+      "name": "天津",
+      "hot": false,
+      "cities": [
+        "天津",
+        "滨海新区"
+      ]
+    },
+    {
+      "id": "chongqing",
+      "name": "重庆",
+      "hot": false,
+      "cities": [
+        "重庆",
+        "渝中",
+        "江北"
+      ]
+    },
+    {
+      "id": "fujian",
+      "name": "福建",
+      "hot": false,
+      "cities": [
+        "福建",
+        "福州",
+        "厦门",
+        "泉州",
+        "漳州",
+        "莆田",
+        "宁德",
+        "龙岩"
+      ]
+    },
+    {
+      "id": "henan",
+      "name": "河南",
+      "hot": false,
+      "cities": [
+        "河南",
+        "郑州",
+        "洛阳",
+        "南阳",
+        "许昌",
+        "新乡",
+        "开封",
+        "安阳"
+      ]
+    },
+    {
+      "id": "hunan",
+      "name": "湖南",
+      "hot": false,
+      "cities": [
+        "湖南",
+        "长沙",
+        "株洲",
+        "湘潭",
+        "衡阳",
+        "岳阳",
+        "常德",
+        "郴州"
+      ]
+    },
+    {
+      "id": "anhui",
+      "name": "安徽",
+      "hot": false,
+      "cities": [
+        "安徽",
+        "合肥",
+        "芜湖",
+        "蚌埠",
+        "马鞍山",
+        "安庆",
+        "阜阳",
+        "滁州"
+      ]
+    },
+    {
+      "id": "hebei",
+      "name": "河北",
+      "hot": false,
+      "cities": [
+        "河北",
+        "石家庄",
+        "唐山",
+        "保定",
+        "廊坊",
+        "沧州",
+        "邯郸",
+        "秦皇岛"
+      ]
+    },
+    {
+      "id": "shaanxi",
+      "name": "陕西",
+      "hot": false,
+      "cities": [
+        "陕西",
+        "西安",
+        "咸阳",
+        "宝鸡",
+        "榆林",
+        "渭南",
+        "延安",
+        "汉中"
+      ]
+    },
+    {
+      "id": "liaoning",
+      "name": "辽宁",
+      "hot": false,
+      "cities": [
+        "辽宁",
+        "沈阳",
+        "大连",
+        "鞍山",
+        "抚顺",
+        "锦州",
+        "营口",
+        "盘锦"
+      ]
+    },
+    {
+      "id": "jiangxi",
+      "name": "江西",
+      "hot": false,
+      "cities": [
+        "江西",
+        "南昌",
+        "赣州",
+        "九江",
+        "吉安",
+        "上饶",
+        "宜春",
+        "抚州"
+      ]
+    },
+    {
+      "id": "guangxi",
+      "name": "广西",
+      "hot": false,
+      "cities": [
+        "广西",
+        "南宁",
+        "柳州",
+        "桂林",
+        "玉林",
+        "北海",
+        "钦州",
+        "百色"
+      ]
+    },
+    {
+      "id": "shanxi",
+      "name": "山西",
+      "hot": false,
+      "cities": [
+        "山西",
+        "太原",
+        "大同",
+        "运城",
+        "临汾",
+        "长治",
+        "晋中",
+        "晋城"
+      ]
+    },
+    {
+      "id": "yunnan",
+      "name": "云南",
+      "hot": false,
+      "cities": [
+        "云南",
+        "昆明",
+        "曲靖",
+        "大理",
+        "玉溪",
+        "红河",
+        "丽江",
+        "西双版纳"
+      ]
+    },
+    {
+      "id": "heilongjiang",
+      "name": "黑龙江",
+      "hot": false,
+      "cities": [
+        "黑龙江",
+        "哈尔滨",
+        "大庆",
+        "齐齐哈尔",
+        "牡丹江",
+        "佳木斯"
+      ]
+    },
+    {
+      "id": "jilin",
+      "name": "吉林",
+      "hot": false,
+      "cities": [
+        "吉林",
+        "长春",
+        "延边",
+        "四平",
+        "通化",
+        "松原"
+      ]
+    },
+    {
+      "id": "guizhou",
+      "name": "贵州",
+      "hot": false,
+      "cities": [
+        "贵州",
+        "贵阳",
+        "遵义",
+        "安顺",
+        "毕节",
+        "六盘水",
+        "黔南",
+        "黔东南"
+      ]
+    },
+    {
+      "id": "gansu",
+      "name": "甘肃",
+      "hot": false,
+      "cities": [
+        "甘肃",
+        "兰州",
+        "天水",
+        "酒泉",
+        "庆阳",
+        "张掖"
+      ]
+    },
+    {
+      "id": "neimenggu",
+      "name": "内蒙古",
+      "hot": false,
+      "cities": [
+        "内蒙古",
+        "呼和浩特",
+        "包头",
+        "鄂尔多斯",
+        "赤峰",
+        "通辽",
+        "呼伦贝尔"
+      ]
+    },
+    {
+      "id": "xinjiang",
+      "name": "新疆",
+      "hot": false,
+      "cities": [
+        "新疆",
+        "乌鲁木齐",
+        "克拉玛依",
+        "喀什",
+        "伊犁",
+        "昌吉"
+      ]
+    },
+    {
+      "id": "hainan",
+      "name": "海南",
+      "hot": false,
+      "cities": [
+        "海南",
+        "海口",
+        "三亚",
+        "儋州",
+        "琼海"
+      ]
+    },
+    {
+      "id": "ningxia",
+      "name": "宁夏",
+      "hot": false,
+      "cities": [
+        "宁夏",
+        "银川",
+        "吴忠",
+        "石嘴山",
+        "中卫"
+      ]
+    },
+    {
+      "id": "qinghai",
+      "name": "青海",
+      "hot": false,
+      "cities": [
+        "青海",
+        "西宁",
+        "海东"
+      ]
+    },
+    {
+      "id": "xizang",
+      "name": "西藏",
+      "hot": false,
+      "cities": [
+        "西藏",
+        "拉萨",
+        "林芝",
+        "日喀则"
+      ]
     }
   ]
 }

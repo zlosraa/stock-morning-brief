@@ -44,6 +44,7 @@
 - `next_update_hint` (`string`): 自动更新周期说明（默认「每 2 天 08:30 自动巡检」）。
 - `status` (`"success" | "partial"`): 抓取状态；单源失败时保留旧版有效线报并记录 `warnings`，严禁写空文件破坏前端。
 - `sources` (`object`): 各数据源抓取状态与条数统计。
+- `regions` (`array`): 全国 31 省/直辖市目录（含热门城市关键词），供前端地区设置弹窗与自动地域过滤使用。
 - `banks` (`array`): 支持的 18 个发卡机构/支付渠道目录（国有六大行、主流股份行、地方城商行、云闪付、数字人民币），包含 `id`、`name`、`short_name`、`group`、`color`、`app_name`、`supports_debit`、`supports_credit`。
 - `live_deals` (`array`): 实时抓回的银行卡羊毛线报与近期官方大促，单条结构：
   - `id`: 去重哈希 ID
@@ -52,6 +53,8 @@
   - `banks`: 命中的银行 ID 列表（如 `["abc"]`、`["cmb", "unionpay"]`）
   - `card_type`: `"credit" | "debit" | "both"`
   - `category`: `"lijian" | "dining" | "repay" | "travel" | "points"`
+  - `region`: 地域 ID（`"national"` 表示全国通用，或省级 ID 如 `"guangdong"`、`"zhejiang"`）
+  - `region_label`: 展示用地域标签（如 `"全国通用"`、`"广东·深圳"`、`"山东"`）
   - `value_hint`: 醒目价值标签（如 `"约 ¥15.8"`、`"1元购"`、`"满减优惠"`）
   - `estimated_yuan`: 估算省钱金额（数值，用于回血打卡默认填充）
   - `source`: 来源渠道名（如 `"实时线报"`、`"官方/资讯"`）
@@ -80,6 +83,7 @@
 - **`localStorage` 键名**：
   - `cardwool_theme_v1`: 亮色/暗黑主题偏好（`"light" | "dark"`）
   - `cardwool_wallet_v1`: 用户持卡配置，格式 `{ [bankId]: { debit: boolean, credit: boolean } }`
+  - `cardwool_region_v1`: 用户常驻地区设置（`"all"` 不限地区，或省级 ID 如 `"guangdong"`，设置后自动展示「全国通用 + 本地专属」并屏蔽其他省市羊毛）
   - `cardwool_claimed_v1`: 已薅打卡账本，格式 `{ [dealId]: { id, title, bank, amount, claimed_at, month } }`
   - `cardwool_gh_pat_v1`: 可选本机 GitHub Fine-Grained Token（仅用于网页内一键触发 `workflow_dispatch`，绝不上传第三方）
 - **本地双击预览兼容**：`js/app.js` 优先 `fetch('./data/deals.json')`（以及点击刷新时直连 `raw.githubusercontent.com` 绕过 Pages CDN 缓存）；若在 `file://` 协议下遭遇浏览器 CORS 拦截，自动回退到脚本尾部内嵌的 `FILE_PREVIEW_FALLBACK` 预览快照。
@@ -95,7 +99,7 @@
      - `BARK_URL`：iOS Bark 推送地址前缀（如 `https://api.day.app/你的Key`）
      - `PUSHPLUS_TOKEN`：微信 PushPlus Token
      - `SERVERCHAN_KEY`：微信 Server酱 SendKey
-  2. 可选在 `Variables` 中添加 `MY_BANKS`（逗号分隔银行 ID，如 `cmb,ccb,icbc,abc,unionpay`），推送时将优先汇总你持有的银行卡新羊毛。
+  2. 可选在 `Variables` 中添加 `MY_BANKS`（逗号分隔银行 ID，如 `cmb,ccb,icbc,abc,unionpay`）与 `MY_REGION`（省级 ID，如 `guangdong`），推送时将优先汇总你持卡且本地/全国可用的新羊毛。
 
 ---
 
