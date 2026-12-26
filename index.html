@@ -144,6 +144,34 @@
           <div class="spotlight-track" id="spotlight-track"></div>
         </section>
 
+        <!-- Pre-Checkout Search & Sort Bar -->
+        <div class="radar-search-wrap">
+          <div class="radar-search-row">
+            <div class="radar-search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="M21 21l-4.35-4.35"/>
+              </svg>
+              <input type="text" id="radar-search-input" class="wallet-search-input" placeholder="搜商家或福利：麦当劳 / 立减金 / 加油" autocomplete="off">
+              <button type="button" class="search-clear-btn hidden" id="radar-search-clear" aria-label="清空搜索">×</button>
+            </div>
+            <button type="button" class="sort-pill-btn" id="btn-sort-deals" aria-label="切换羊毛排序方式">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M7 12h10M11 18h2"/>
+              </svg>
+              <span id="sort-deals-label">推荐</span>
+            </button>
+          </div>
+          <div class="quick-search-tags hidden" id="radar-quick-tags" role="group" aria-label="热门搜索词">
+            <button type="button" class="qtag-btn" data-qtag="微信立减金">微信立减金</button>
+            <button type="button" class="qtag-btn" data-qtag="麦当劳">麦当劳</button>
+            <button type="button" class="qtag-btn" data-qtag="喜茶">茶饮</button>
+            <button type="button" class="qtag-btn" data-qtag="加油">加油</button>
+            <button type="button" class="qtag-btn" data-qtag="还款">还款</button>
+            <button type="button" class="qtag-btn" data-qtag="5折">5折半价</button>
+          </div>
+        </div>
+
         <!-- Slim Sticky Glass Filter Bar -->
         <div class="filter-bar-sticky">
           <div class="filter-row-primary">
@@ -159,7 +187,7 @@
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                   <circle cx="12" cy="10" r="3"/>
                 </svg>
-                <span id="radar-region-text">设置地区</span>
+                <span id="radar-region-text">全国</span>
                 <svg class="region-caret-svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="6 9 12 15 18 9"/>
                 </svg>
@@ -170,6 +198,7 @@
               <button type="button" class="seg-btn active" data-source="all">全部</button>
               <button type="button" class="seg-btn" data-source="live">实时</button>
               <button type="button" class="seg-btn" data-source="recurring">周期</button>
+              <button type="button" class="seg-btn" data-source="saved">待薅<span class="seg-dot hidden tabular" id="saved-seg-count">0</span></button>
             </div>
           </div>
 
@@ -183,11 +212,15 @@
           </div>
         </div>
 
-        <!-- Result Count & Region Hint Row -->
+        <!-- Active Single-Bank Filter Chip (from Virtual Card tap) -->
+        <div class="active-filter-strip hidden" id="active-bank-filter-strip"></div>
+
+        <!-- Result Count & Region/Dismiss Hint Row -->
         <div class="result-meta-row">
           <div class="result-left-meta">
             <span class="result-count" id="radar-result-count">共 0 条羊毛</span>
             <span class="region-hidden-hint hidden tabular" id="region-hidden-hint"></span>
+            <button type="button" class="dismiss-restore-pill hidden tabular" id="btn-restore-hidden">恢复忽略</button>
           </div>
           <span class="result-tip" id="radar-today-hint">今日优先</span>
         </div>
@@ -234,6 +267,7 @@
             <button type="button" class="preset-btn" data-preset="credit_pro">信用卡达人</button>
             <button type="button" class="preset-btn" data-preset="all">全选</button>
             <button type="button" class="preset-btn danger" data-preset="clear">清空</button>
+            <button type="button" class="preset-btn is-backup" id="btn-open-backup-wallet">备份/恢复</button>
           </div>
         </div>
 
@@ -292,8 +326,26 @@
           </div>
         </article>
 
+        <!-- Monthly Guaranteed Checklist (Auto-Resets 1st of Every Month) -->
+        <section class="section-block checklist-card" id="monthly-checklist-section">
+          <div class="checklist-head">
+            <div>
+              <div class="section-title-wrap">
+                <h2 class="section-title">本月必领固定大毛</h2>
+                <span class="count-chip-accent tabular" id="monthly-checklist-progress">0/0</span>
+              </div>
+              <p class="section-subtitle" id="monthly-checklist-left">每月 1 号自动重置，稳赚立减金不错过</p>
+            </div>
+            <button type="button" class="text-btn hidden" id="btn-toggle-checklist">展开全部 ▾</button>
+          </div>
+          <div class="checklist-bar-track">
+            <div class="checklist-bar-fill" id="monthly-checklist-bar" style="width:0%"></div>
+          </div>
+          <div class="checklist-list" id="monthly-checklist-list"></div>
+        </section>
+
         <!-- Weekly Bank Calendar -->
-        <section class="section-block">
+        <section class="section-block section-block-gap">
           <div class="section-header">
             <div>
               <h2 class="section-title">银行羊毛周历</h2>
@@ -309,6 +361,17 @@
           <div class="calendar-deals" id="calendar-deals"></div>
         </section>
 
+        <!-- Bank ROI Leaderboard -->
+        <section class="section-block section-block-gap hidden" id="bank-roi-section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">各银行回血排行</h2>
+              <p class="section-subtitle">按历史累计回血金额统计，看哪张卡最能省</p>
+            </div>
+          </div>
+          <div class="card roi-card" id="bank-roi-list"></div>
+        </section>
+
         <!-- Claimed History List -->
         <section class="section-block section-block-gap">
           <div class="section-header">
@@ -316,7 +379,10 @@
               <h2 class="section-title">已薅回血明细</h2>
               <span class="count-chip tabular" id="claimed-count-chip">0</span>
             </div>
-            <button type="button" class="text-btn danger hidden" id="btn-clear-ledger">清空账本</button>
+            <div class="section-actions-inline">
+              <button type="button" class="text-btn" id="btn-open-backup-ledger">备份/恢复</button>
+              <button type="button" class="text-btn danger hidden" id="btn-clear-ledger">清空</button>
+            </div>
           </div>
           <div class="ledger-list" id="ledger-list"></div>
         </section>
@@ -479,6 +545,42 @@
       </button>
 
       <div id="region-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Backup & Restore Modal -->
+  <div class="modal-backdrop hidden" id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" id="backup-modal-title">配置备份与换机恢复</h3>
+          <p class="modal-sub">卡包、常驻地区、待薅收藏与回血账本一键迁移，不怕清缓存丢失</p>
+        </div>
+        <button type="button" class="close-btn" id="backup-modal-close" aria-label="关闭窗口">×</button>
+      </div>
+
+      <div class="modal-status-box tabular" id="backup-summary-box">当前数据：--</div>
+
+      <div class="modal-option-card">
+        <div class="modal-option-title">方式一：导出备份（手机/电脑同步）</div>
+        <div class="backup-btn-grid">
+          <button type="button" class="btn-primary-sm" id="btn-copy-backup-code">一键复制备份码</button>
+          <button type="button" class="btn-outline-sm" id="btn-download-backup-json">下载 JSON 文件</button>
+        </div>
+      </div>
+
+      <div class="modal-option-card">
+        <div class="modal-option-title">方式二：恢复数据（粘贴备份码或选文件）</div>
+        <textarea id="backup-import-input" class="backup-textarea" rows="3" placeholder="粘贴 CARDWOOL1:... 备份码或 JSON 内容"></textarea>
+        <div class="backup-btn-grid" style="margin-top:8px">
+          <label class="btn-outline-sm backup-file-label">
+            <span>选择备份文件</span>
+            <input type="file" id="backup-file-input" accept=".json,.txt" class="hidden">
+          </label>
+          <button type="button" class="btn-primary-sm" id="btn-import-backup">立即恢复数据</button>
+        </div>
+      </div>
     </div>
   </div>
 

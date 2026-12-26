@@ -77,7 +77,7 @@ BANKS: List[Dict[str, Any]] = [
         "id": "abc", "name": "农业银行", "short_name": "农行", "group": "国有六大行",
         "color": "#008E74", "app_name": "中国农业银行",
         "supports_debit": True, "supports_credit": True,
-        "keywords": ["农业银行", "农行", "掌银", "小豆", "浓情相伴"],
+        "keywords": ["农业银行", "农行", "掌银", "小豆乐园", "农行小豆", "浓情相伴"],
     },
     {
         "id": "boc", "name": "中国银行", "short_name": "中行", "group": "国有六大行",
@@ -187,7 +187,7 @@ REGIONS: List[Dict[str, Any]] = [
     {"id": "hubei", "name": "湖北", "hot": True, "keywords": ["湖北", "武汉", "宜昌", "襄阳", "荆州", "黄石", "十堰", "孝感", "荆门", "黄冈", "咸宁"]},
     {"id": "tianjin", "name": "天津", "hot": False, "keywords": ["天津", "滨海新区"]},
     {"id": "chongqing", "name": "重庆", "hot": False, "keywords": ["重庆", "渝中", "江北"]},
-    {"id": "fujian", "name": "福建", "hot": False, "keywords": ["福建", "福州", "厦门", "泉州", "漳州", "莆田", "宁德", "龙岩", "三明", "南平"]},
+    {"id": "fujian", "name": "福建", "hot": False, "keywords": ["福建", "八闽", "福州", "厦门", "泉州", "漳州", "莆田", "宁德", "龙岩", "三明", "南平"]},
     {"id": "henan", "name": "河南", "hot": False, "keywords": ["河南", "郑州", "洛阳", "南阳", "许昌", "新乡", "开封", "安阳", "商丘", "平顶山", "信阳"]},
     {"id": "hunan", "name": "湖南", "hot": False, "keywords": ["湖南", "长沙", "株洲", "湘潭", "衡阳", "岳阳", "常德", "郴州", "邵阳", "益阳", "永州"]},
     {"id": "anhui", "name": "安徽", "hot": False, "keywords": ["安徽", "合肥", "芜湖", "蚌埠", "马鞍山", "安庆", "阜阳", "滁州", "宿州", "六安", "宣城"]},
@@ -237,6 +237,8 @@ SLANG_REPLACEMENTS: List[Tuple[str, str]] = [
     (r"5大猫", "5元/大毛活动"),
     (r"银行咔", "银行卡"),
     (r"αρρ|ΑΡΡ", "App"),
+    (r"䋮|琻", "金"),
+    (r"荬", "买"),
     (r"大洋", "元"),
 ]
 
@@ -247,7 +249,7 @@ NOISE_KEYWORDS = [
     "处罚", "罚款", "行长", "董秘", "股价", "涨停", "跌停", "个人养老金", "有奖发票",
     "暖足贴", "洗衣液", "卫生纸", "抽纸", "润肤", "猫粮", "狗粮", "洗发水", "牙膏",
     "纸尿裤", "方便面", "捞面", "自营包邮", "旗舰店", "券后", "退款", "证券", "基金",
-    "理财产品", "存款利率", "房贷", "LPR", "降息",
+    "理财产品", "存款利率", "房贷", "LPR", "降息", "红小豆", "柴火大院", "超市券",
 ]
 
 # Positive deal signal keywords required to keep an item
@@ -668,11 +670,26 @@ def detect_category(text: str) -> str:
 
 def extract_value_hint(text: str) -> Tuple[str, float]:
     """Extract readable estimated value badge + numeric yuan estimate."""
-    # e.g. "满100减50" or "2000立减2-50" or "10-1"
+    # e.g. "最多5次减1.99" / "5次立减2"
+    m_multi = re.search(r"(\d{1,2})\s*次\s*(?:立?减|省|返)\s*(\d+(?:\.\d+)?)", text)
+    if m_multi:
+        cnt, per = int(m_multi.group(1)), float(m_multi.group(2))
+        total = round(cnt * per, 2)
+        if 0.2 <= total <= 500:
+            fmt = f"{total:g}"
+            return f"立减 ¥{fmt}", min(total, 80.0)
+
+    # e.g. "满100减50"
     m_full = re.search(r"满\s*(\d+(?:\.\d+)?)\s*减\s*(\d+(?:\.\d+)?)", text)
     if m_full:
         disc = float(m_full.group(2))
         return f"满{m_full.group(1)}减{m_full.group(2)}", min(disc, 100.0)
+
+    # e.g. "500返20" / "满500返20"
+    m_back = re.search(r"(?:满\s*)?(\d{2,4})\s*返\s*(\d+(?:\.\d+)?)", text)
+    if m_back and float(m_back.group(1)) > float(m_back.group(2)):
+        val = float(m_back.group(2))
+        return f"返现 ¥{m_back.group(2)}", min(val, 100.0)
 
     m_range = re.search(r"(?:立减|抽|领|送|省|返)\s*(\d+(?:\.\d+)?)\s*[-~～至]\s*(\d+(?:\.\d+)?)\s*元?", text)
     if m_range:
@@ -698,7 +715,13 @@ def extract_value_hint(text: str) -> Tuple[str, float]:
         if 0.1 <= val <= 500:
             return f"约 ¥{m_yuan.group(1)}", min(val, 80.0)
 
-    m_trail = re.search(r"(?:立减金|红包|立减)\s*(\d+(?:\.\d+)?)", text)
+    m_pre_lj = re.search(r"(\d+(?:\.\d+)?)\s*(?:微信)?(?:立减金|立减|红包|消费券|代金券|刷卡金)", text)
+    if m_pre_lj:
+        val = float(m_pre_lj.group(1))
+        if 0.1 <= val <= 500:
+            return f"约 ¥{m_pre_lj.group(1)}", min(val, 80.0)
+
+    m_trail = re.search(r"(?:立减金|红包|立减|减)\s*(\d+(?:\.\d+)?)", text)
     if m_trail:
         val = float(m_trail.group(1))
         if 0.1 <= val <= 200:
@@ -714,6 +737,8 @@ def extract_value_hint(text: str) -> Tuple[str, float]:
         return "5折特惠", 20.0
     if "大毛" in text:
         return "热门大毛", 15.0
+    if any(k in text for k in ["i豆", "cc豆", "小豆", "积分", "积点", "抽奖"]):
+        return "抽积分/红包", 3.0
     return "限时优惠", 5.0
 
 
@@ -886,6 +911,11 @@ def fetch_0818tuan_deals(max_pages: int = 16) -> Tuple[List[Dict[str, Any]], str
                     if r_id != "national":
                         deal["region"] = r_id
                         deal["region_label"] = r_lbl
+                if deal.get("value_hint") in ("限时优惠", "抽积分/红包"):
+                    vh, ey = extract_value_hint(f"{deal['title']} {snippet}")
+                    if vh != "限时优惠":
+                        deal["value_hint"] = vh
+                        deal["estimated_yuan"] = round(ey, 2)
 
     for d in raw_deals:
         if not d["summary"]:

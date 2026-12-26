@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26 13:10",
+  "updated_at": "2026-12-26 14:36",
   "update_date": "2026-12-26",
   "next_update_hint": "每 2 天北京时间 08:30 自动全网巡检更新",
   "status": "success",
@@ -7,7 +7,7 @@
   "sources": {
     "realtime_feed": {
       "status": "success",
-      "count": 19,
+      "count": 28,
       "mirror": "http://www.0818tuan.com"
     },
     "news_rss": {
@@ -17,9 +17,434 @@
   },
   "stats": {
     "bank_count": 18,
-    "live_count": 25,
+    "live_count": 33,
     "recurring_count": 23
   },
+  "regions": [
+    {
+      "id": "beijing",
+      "name": "北京",
+      "hot": true,
+      "cities": [
+        "北京",
+        "京城",
+        "海淀",
+        "朝阳",
+        "通州"
+      ]
+    },
+    {
+      "id": "shanghai",
+      "name": "上海",
+      "hot": true,
+      "cities": [
+        "上海",
+        "沪上",
+        "浦东",
+        "徐汇"
+      ]
+    },
+    {
+      "id": "guangdong",
+      "name": "广东",
+      "hot": true,
+      "cities": [
+        "广东",
+        "深圳",
+        "广州",
+        "东莞",
+        "佛山",
+        "珠海",
+        "惠州",
+        "中山"
+      ]
+    },
+    {
+      "id": "zhejiang",
+      "name": "浙江",
+      "hot": true,
+      "cities": [
+        "浙江",
+        "杭州",
+        "宁波",
+        "温州",
+        "嘉兴",
+        "绍兴",
+        "金华",
+        "台州"
+      ]
+    },
+    {
+      "id": "jiangsu",
+      "name": "江苏",
+      "hot": true,
+      "cities": [
+        "江苏",
+        "南京",
+        "苏州",
+        "无锡",
+        "常州",
+        "南通",
+        "徐州",
+        "扬州"
+      ]
+    },
+    {
+      "id": "sichuan",
+      "name": "四川",
+      "hot": true,
+      "cities": [
+        "四川",
+        "成都",
+        "绵阳",
+        "德阳",
+        "宜宾",
+        "南充",
+        "泸州",
+        "乐山"
+      ]
+    },
+    {
+      "id": "shandong",
+      "name": "山东",
+      "hot": true,
+      "cities": [
+        "山东",
+        "济南",
+        "青岛",
+        "烟台",
+        "潍坊",
+        "临沂",
+        "淄博",
+        "济宁"
+      ]
+    },
+    {
+      "id": "hubei",
+      "name": "湖北",
+      "hot": true,
+      "cities": [
+        "湖北",
+        "武汉",
+        "宜昌",
+        "襄阳",
+        "荆州",
+        "黄石",
+        "十堰",
+        "孝感"
+      ]
+    },
+    {
+      "id": "tianjin",
+      "name": "天津",
+      "hot": false,
+      "cities": [
+        "天津",
+        "滨海新区"
+      ]
+    },
+    {
+      "id": "chongqing",
+      "name": "重庆",
+      "hot": false,
+      "cities": [
+        "重庆",
+        "渝中",
+        "江北"
+      ]
+    },
+    {
+      "id": "fujian",
+      "name": "福建",
+      "hot": false,
+      "cities": [
+        "福建",
+        "福州",
+        "厦门",
+        "泉州",
+        "漳州",
+        "莆田",
+        "宁德",
+        "龙岩"
+      ]
+    },
+    {
+      "id": "henan",
+      "name": "河南",
+      "hot": false,
+      "cities": [
+        "河南",
+        "郑州",
+        "洛阳",
+        "南阳",
+        "许昌",
+        "新乡",
+        "开封",
+        "安阳"
+      ]
+    },
+    {
+      "id": "hunan",
+      "name": "湖南",
+      "hot": false,
+      "cities": [
+        "湖南",
+        "长沙",
+        "株洲",
+        "湘潭",
+        "衡阳",
+        "岳阳",
+        "常德",
+        "郴州"
+      ]
+    },
+    {
+      "id": "anhui",
+      "name": "安徽",
+      "hot": false,
+      "cities": [
+        "安徽",
+        "合肥",
+        "芜湖",
+        "蚌埠",
+        "马鞍山",
+        "安庆",
+        "阜阳",
+        "滁州"
+      ]
+    },
+    {
+      "id": "hebei",
+      "name": "河北",
+      "hot": false,
+      "cities": [
+        "河北",
+        "石家庄",
+        "唐山",
+        "保定",
+        "廊坊",
+        "沧州",
+        "邯郸",
+        "秦皇岛"
+      ]
+    },
+    {
+      "id": "shaanxi",
+      "name": "陕西",
+      "hot": false,
+      "cities": [
+        "陕西",
+        "西安",
+        "咸阳",
+        "宝鸡",
+        "榆林",
+        "渭南",
+        "延安",
+        "汉中"
+      ]
+    },
+    {
+      "id": "liaoning",
+      "name": "辽宁",
+      "hot": false,
+      "cities": [
+        "辽宁",
+        "沈阳",
+        "大连",
+        "鞍山",
+        "抚顺",
+        "锦州",
+        "营口",
+        "盘锦"
+      ]
+    },
+    {
+      "id": "jiangxi",
+      "name": "江西",
+      "hot": false,
+      "cities": [
+        "江西",
+        "南昌",
+        "赣州",
+        "九江",
+        "吉安",
+        "上饶",
+        "宜春",
+        "抚州"
+      ]
+    },
+    {
+      "id": "guangxi",
+      "name": "广西",
+      "hot": false,
+      "cities": [
+        "广西",
+        "南宁",
+        "柳州",
+        "桂林",
+        "玉林",
+        "北海",
+        "钦州",
+        "百色"
+      ]
+    },
+    {
+      "id": "shanxi",
+      "name": "山西",
+      "hot": false,
+      "cities": [
+        "山西",
+        "太原",
+        "大同",
+        "运城",
+        "临汾",
+        "长治",
+        "晋中",
+        "晋城"
+      ]
+    },
+    {
+      "id": "yunnan",
+      "name": "云南",
+      "hot": false,
+      "cities": [
+        "云南",
+        "昆明",
+        "曲靖",
+        "大理",
+        "玉溪",
+        "红河",
+        "丽江",
+        "西双版纳"
+      ]
+    },
+    {
+      "id": "heilongjiang",
+      "name": "黑龙江",
+      "hot": false,
+      "cities": [
+        "黑龙江",
+        "哈尔滨",
+        "大庆",
+        "齐齐哈尔",
+        "牡丹江",
+        "佳木斯"
+      ]
+    },
+    {
+      "id": "jilin",
+      "name": "吉林",
+      "hot": false,
+      "cities": [
+        "吉林",
+        "长春",
+        "延边",
+        "四平",
+        "通化",
+        "松原"
+      ]
+    },
+    {
+      "id": "guizhou",
+      "name": "贵州",
+      "hot": false,
+      "cities": [
+        "贵州",
+        "贵阳",
+        "遵义",
+        "安顺",
+        "毕节",
+        "六盘水",
+        "黔南",
+        "黔东南"
+      ]
+    },
+    {
+      "id": "gansu",
+      "name": "甘肃",
+      "hot": false,
+      "cities": [
+        "甘肃",
+        "兰州",
+        "天水",
+        "酒泉",
+        "庆阳",
+        "张掖"
+      ]
+    },
+    {
+      "id": "neimenggu",
+      "name": "内蒙古",
+      "hot": false,
+      "cities": [
+        "内蒙古",
+        "呼和浩特",
+        "包头",
+        "鄂尔多斯",
+        "赤峰",
+        "通辽",
+        "呼伦贝尔"
+      ]
+    },
+    {
+      "id": "xinjiang",
+      "name": "新疆",
+      "hot": false,
+      "cities": [
+        "新疆",
+        "乌鲁木齐",
+        "克拉玛依",
+        "喀什",
+        "伊犁",
+        "昌吉"
+      ]
+    },
+    {
+      "id": "hainan",
+      "name": "海南",
+      "hot": false,
+      "cities": [
+        "海南",
+        "海口",
+        "三亚",
+        "儋州",
+        "琼海"
+      ]
+    },
+    {
+      "id": "ningxia",
+      "name": "宁夏",
+      "hot": false,
+      "cities": [
+        "宁夏",
+        "银川",
+        "吴忠",
+        "石嘴山",
+        "中卫"
+      ]
+    },
+    {
+      "id": "qinghai",
+      "name": "青海",
+      "hot": false,
+      "cities": [
+        "青海",
+        "西宁",
+        "海东"
+      ]
+    },
+    {
+      "id": "xizang",
+      "name": "西藏",
+      "hot": false,
+      "cities": [
+        "西藏",
+        "拉萨",
+        "林芝",
+        "日喀则"
+      ]
+    }
+  ],
   "banks": [
     {
       "id": "icbc",
@@ -206,92 +631,110 @@
     {
       "id": "xb_0e75b8816c",
       "title": "中行白金上月3笔199领30元麦当劳代金券",
-      "summary": "点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。",
+      "summary": "中行APP-我的-我的权益-礼券-商超网购消费达标赠礼11月",
       "banks": [
         "boc"
       ],
       "card_type": "credit",
       "category": "dining",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "约 ¥30",
       "estimated_yuan": 30.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792323.html",
       "published_at": "12-26 00:57",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
-    },
-    {
-      "id": "xb_20443fd73a",
-      "title": "农行抽15.8微信立减金",
-      "summary": "打开APP-首页 热门活动-小穗邀您体验助手 下拉---小穗邀您体验助手 完成任务 抽立减金 好用荚果",
-      "banks": [
-        "abc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "value_hint": "约 ¥15.8",
-      "estimated_yuan": 15.8,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792375.html",
-      "published_at": "12-26 09:35",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
       "id": "xb_94ac855ad7",
       "title": "10点浦发66生活一元购喜茶霸王",
-      "summary": "点开原文查看最新活动路径（对应 App：浦大喜奔），名额有限先到先得。",
+      "summary": "10点本月最后一次一元购 浦发我的 会员中心 66生活专区 领取等级券 浦发信用卡APP 66生活 点击茶咖一元购 周六一元购 运通也可以一元购一次 不冲突半价喜茶 霸王叠加-6.6 99接单 点订单详情有手机号 不怕反撸",
       "banks": [
         "spdb"
       ],
       "card_type": "credit",
       "category": "dining",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "1元/1分购",
       "estimated_yuan": 15.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792385.html",
       "published_at": "12-26 09:58",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
-      "id": "xb_41458073e5",
-      "title": "建行生活大毛",
-      "summary": "热门活动下划。具体看图",
-      "banks": [
-        "ccb"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "value_hint": "热门大毛",
-      "estimated_yuan": 15.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792314.html",
-      "published_at": "12-26 00:21",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
-    },
-    {
-      "id": "xb_c694507ad8",
-      "title": "京东金融还款信用卡或白条农行储蓄卡2000立减2-50农行储",
+      "id": "xb_20443fd73a",
+      "title": "农行抽15.8微信立减金",
       "summary": "点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。",
       "banks": [
         "abc"
       ],
       "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥15.8",
+      "estimated_yuan": 15.8,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792375.html",
+      "published_at": "12-26 09:35",
+      "is_new": true
+    },
+    {
+      "id": "xb_41458073e5",
+      "title": "建行生活大毛",
+      "summary": "点开原文查看最新活动路径（对应 App：建行生活 / 中国建设银行），名额有限先到先得。",
+      "banks": [
+        "ccb"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "热门大毛",
+      "estimated_yuan": 15.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792314.html",
+      "published_at": "12-26 00:21",
+      "is_new": true
+    },
+    {
+      "id": "xb_3663652111",
+      "title": "工银e生活 app 签到刷卡金",
+      "summary": "如图",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "credit",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792459.html",
+      "published_at": "12-26 13:19",
+      "is_new": true
+    },
+    {
+      "id": "xb_c694507ad8",
+      "title": "京东金融还款信用卡或白条农行储蓄卡2000立减2-50农行储",
+      "summary": "京东金融还款信用卡或白条 农行储蓄卡2000立减2-50 农行储蓄卡5000立减5-100 可以先领还款額渡再去还 自己会咔余額的 能减50-100",
+      "banks": [
+        "abc"
+      ],
+      "card_type": "both",
       "category": "repay",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "立减 ¥2~50",
       "estimated_yuan": 9.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792328.html",
       "published_at": "12-26 01:33",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
       "id": "xb_63ae4b2d8d",
@@ -302,86 +745,32 @@
       ],
       "card_type": "both",
       "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "约 ¥5",
       "estimated_yuan": 5.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792354.html",
       "published_at": "12-26 08:16",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
-      "id": "xb_e907a4be14",
-      "title": "1️⃣交行app搜索财富升级礼页面有几个浏览抽奖还有点评礼1",
-      "summary": "1️⃣交行app搜索财富升级礼 页面有几个浏览抽奖 还有点评礼100立减䋮 荬入确认后可领立减䋮 尽量荬入高门槛的，连同低门槛的奖励可以一起领 ‼️需要持有30天后才能赎回，跟数币理财一样 - 2️⃣交行app搜索数币理财 进去荬2w(需要持有30天) 持有3...",
+      "id": "xb_7e59320b6c",
+      "title": "【邮储银行】戳，有机会领取10元权益红包。先到先得。详询95",
+      "summary": "【邮储银行】戳 ，有机会领取10元权益红包。先到先得。详询95580，拒收请回复R 上海分行去吧",
       "banks": [
-        "bocom"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792333.html",
-      "published_at": "12-26 02:27",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
-    },
-    {
-      "id": "xb_dc4eb54b8b",
-      "title": "工行抽i豆有水!",
-      "summary": "工银e生活app，抽88888豆 亏了 找不到入口了",
-      "banks": [
-        "icbc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792309.html",
-      "published_at": "12-26 00:12",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
-    },
-    {
-      "id": "xb_f5aba7ac8d",
-      "title": "工行1元通用",
-      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
-      "banks": [
-        "icbc"
+        "psbc"
       ],
       "card_type": "both",
       "category": "lijian",
-      "value_hint": "约 ¥1",
-      "estimated_yuan": 1.0,
+      "region": "shanghai",
+      "region_label": "上海",
+      "value_hint": "约 ¥10",
+      "estimated_yuan": 10.0,
       "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792364.html",
-      "published_at": "12-26 09:06",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
-    },
-    {
-      "id": "xb_e3e7f1e29d",
-      "title": "中行抽签有礼，刚中1立减",
-      "summary": "点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。",
-      "banks": [
-        "boc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792214.html",
-      "published_at": "12-25 19:52",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "url": "http://www.0818tuan.com/xbhd/2792182.html",
+      "published_at": "12-25 18:45",
+      "is_new": true
     },
     {
       "id": "xb_368a4b35df",
@@ -392,14 +781,32 @@
       ],
       "card_type": "credit",
       "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "约 ¥20",
       "estimated_yuan": 20.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2791918.html",
       "published_at": "12-26 10:33",
-      "is_new": true,
+      "is_new": true
+    },
+    {
+      "id": "xb_e907a4be14",
+      "title": "1️⃣交行app搜索财富升级礼页面有几个浏览抽奖还有点评礼1",
+      "summary": "1️⃣交行app搜索财富升级礼 页面有几个浏览抽奖 还有点评礼100立减金 买入确认后可领立减金 尽量买入高门槛的，连同低门槛的奖励可以一起领 ‼️需要持有30天后才能赎回，跟数币理财一样 - 2️⃣交行app搜索数币理财 进去买...",
+      "banks": [
+        "bocom"
+      ],
+      "card_type": "both",
+      "category": "points",
       "region": "national",
-      "region_label": "全国通用"
+      "region_label": "全国通用",
+      "value_hint": "约 ¥100",
+      "estimated_yuan": 80.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792333.html",
+      "published_at": "12-26 02:27",
+      "is_new": true
     },
     {
       "id": "xb_4746dd7d71",
@@ -410,17 +817,163 @@
       ],
       "card_type": "both",
       "category": "travel",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
+      "region": "guangdong",
+      "region_label": "广东·深圳",
+      "value_hint": "立减 ¥9.95",
+      "estimated_yuan": 9.9,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792148.html",
       "published_at": "12-25 17:27",
-      "is_new": true,
-      "region": "guangdong",
-      "region_label": "广东·深圳"
+      "is_new": true
     },
     {
-      "id": "xb_bada396ef1",
+      "id": "xb_f5aba7ac8d",
+      "title": "工行1元通用",
+      "summary": "工行1元通用 4",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥1",
+      "estimated_yuan": 1.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792364.html",
+      "published_at": "12-26 09:06",
+      "is_new": true
+    },
+    {
+      "id": "xb_dc4eb54b8b",
+      "title": "工行抽i豆有水!",
+      "summary": "工银e生活app，抽88888豆 亏了 找不到入口了",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792309.html",
+      "published_at": "12-26 00:12",
+      "is_new": true
+    },
+    {
+      "id": "xb_c5d635837d",
+      "title": "邮储数币自动发了10-1通用红包有开通邮储数币的自己看看",
+      "summary": "点开原文查看最新活动路径（对应 App：邮储信用卡 / 邮储银行 / 数字人民币 App），名额有限先到先得。",
+      "banks": [
+        "psbc",
+        "ecny"
+      ],
+      "card_type": "debit",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "满10减1",
+      "estimated_yuan": 1.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792287.html",
+      "published_at": "12-25 23:04",
+      "is_new": true
+    },
+    {
+      "id": "xb_218e1d66a9",
+      "title": "支付宝中行转账立减金",
+      "summary": "中行转账立减3元",
+      "banks": [
+        "boc"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥3",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792202.html",
+      "published_at": "12-25 19:31",
+      "is_new": true
+    },
+    {
+      "id": "xb_928e93971d",
+      "title": "这轮工行八闽每场放红包都是延迟的，要多试试",
+      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "fujian",
+      "region_label": "福建·八闽",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792201.html",
+      "published_at": "12-25 19:26",
+      "is_new": true
+    },
+    {
+      "id": "xb_fae0e3a087",
+      "title": "工行任务中心抽i豆看脸",
+      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792196.html",
+      "published_at": "12-25 19:12",
+      "is_new": true
+    },
+    {
+      "id": "xb_e3e7f1e29d",
+      "title": "中行抽签有礼，刚中1立减",
+      "summary": "点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。",
+      "banks": [
+        "boc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥1",
+      "estimated_yuan": 1.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792214.html",
+      "published_at": "12-25 19:52",
+      "is_new": true
+    },
+    {
+      "id": "xb_1dd812fe12",
+      "title": "民生App-搜:非凡礼遇现在有6积点换3元",
+      "summary": "点开原文查看最新活动路径（对应 App：全民生活 / 云闪付 App），名额有限先到先得。",
+      "banks": [
+        "cmbc",
+        "unionpay"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥3",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792152.html",
+      "published_at": "12-25 17:37",
+      "is_new": true
+    },
+    {
+      "id": "xb_9f0b15c910",
       "title": "支付宝积分99兑换中国银行立减金3元，又刷新了，没搞的去搞",
       "summary": "点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。",
       "banks": [
@@ -428,14 +981,14 @@
       ],
       "card_type": "both",
       "category": "points",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥3",
+      "estimated_yuan": 3.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792133.html",
       "published_at": "12-25 16:50",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
       "id": "xb_91b74635c4",
@@ -446,69 +999,50 @@
       ],
       "card_type": "both",
       "category": "points",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥0.9",
+      "estimated_yuan": 0.9,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792130.html",
       "published_at": "12-25 16:44",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
-      "id": "xb_61b45aa70f",
-      "title": "浙江农行支付宝立减金",
-      "summary": "点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。",
+      "id": "xb_d2e12d6435",
+      "title": "安徽工银e生活小程序8.8买15立减金",
+      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
       "banks": [
-        "abc"
+        "icbc"
       ],
       "card_type": "both",
       "category": "lijian",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
+      "region": "anhui",
+      "region_label": "安徽",
+      "value_hint": "约 ¥15",
+      "estimated_yuan": 15.0,
       "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792118.html",
-      "published_at": "12-25 16:18",
-      "is_new": true,
-      "region": "zhejiang",
-      "region_label": "浙江"
-    },
-    {
-      "id": "xb_bfaa9b36f7",
-      "title": "民生App-搜:非凡礼遇现在有6积点换3元",
-      "summary": "民生αρρ-搜：非凡礼遇 现在有6积点换3元",
-      "banks": [
-        "cmbc",
-        "unionpay"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "value_hint": "约 ¥3",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792152.html",
-      "published_at": "12-25 17:37",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "url": "http://www.0818tuan.com/xbhd/2791855.html",
+      "published_at": "12-26 09:10",
+      "is_new": true
     },
     {
       "id": "gn_4fa84aa856",
       "title": "快来领取！平安信用卡6大消费券来啦！🎊 平安跨年礼· 全民消费券🎁⏰ 每天 10:00 领6大消费券省更多通…",
-      "summary": "快来领取！平安信用卡6大消费券来啦！🎊 平安跨年礼· 全民消费券🎁⏰ 每天 10:00 领6大消费券省更多通用消费券，至高立返30元旅行度假券，至高立减30元数码电子券，至高立减30元黄金珠宝券，至高立减30元本地生活券，至高立减15元闪购便利券，至高立减10元多",
+      "summary": "快来领取！平安信用卡6大消费券来啦！🎊 平安跨年礼· 全民消费券🎁⏰ 每天 10:00 领6大消费券省更多通用消费券，至高立返30元旅行度假券，至高立减30元数码电子券，至高立减30元黄金珠宝券，至高立减30元本地生活券，至高立减15元闪购便利券，至高立减10元多（来源：新浪网）",
       "banks": [
         "pingan"
       ],
       "card_type": "credit",
       "category": "lijian",
-      "value_hint": "约 ¥30",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "最高减 ¥30",
       "estimated_yuan": 30.0,
       "source": "新浪网",
       "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE9ybnJqbllESXUxYWs5dnVVQUQ5bVF1cE5xR3kwc0VMa05WVTBpNWFJTWZvMFUyQUgyWWJrc3pZUm43VmpVa1YtYW5vLXJyazQydlJmR1FtR0lDOU1oZ0lJb25yMA?oc=5",
       "published_at": "12-25",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
       "id": "xb_048f2969c2",
@@ -519,14 +1053,50 @@
       ],
       "card_type": "both",
       "category": "lijian",
+      "region": "shandong",
+      "region_label": "山东",
       "value_hint": "约 ¥8",
       "estimated_yuan": 8.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2791836.html",
       "published_at": "12-26 08:20",
-      "is_new": true,
-      "region": "shandong",
-      "region_label": "山东"
+      "is_new": true
+    },
+    {
+      "id": "xb_52017f705e",
+      "title": "湖北农行立减金6.66",
+      "summary": "点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。",
+      "banks": [
+        "abc"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "hubei",
+      "region_label": "湖北",
+      "value_hint": "约 ¥6.66",
+      "estimated_yuan": 6.7,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2791765.html",
+      "published_at": "12-26 00:04",
+      "is_new": true
+    },
+    {
+      "id": "xb_2ea9f9f75b",
+      "title": "农行的3倍积分有没搞头？",
+      "summary": "【中国农业银行】即日起至12月31日，戳（ 5gd.cn/5kE9wd ）领券后，12月31日前使用名下农行信用卡在微信等线上渠道人民币单笔消费满五千元享3倍积分加赠（不参与卡种除外），最高10万积分，数量有限，详见官网或详询40...",
+      "banks": [
+        "abc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2791851.html",
+      "published_at": "12-26 09:06",
+      "is_new": true
     },
     {
       "id": "xb_73a298d472",
@@ -537,32 +1107,32 @@
       ],
       "card_type": "both",
       "category": "points",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2791819.html",
       "published_at": "12-26 06:47",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
-      "id": "xb_52017f705e",
-      "title": "湖北农行立减金6.66",
-      "summary": "点开原文查看最新活动路径，名额有限先到先得。",
+      "id": "xb_2aded0a5b6",
+      "title": "工行1立减金，多微多得",
+      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
       "banks": [
-        "abc"
+        "icbc"
       ],
       "card_type": "both",
       "category": "lijian",
-      "value_hint": "约 ¥6.66",
-      "estimated_yuan": 6.66,
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥1",
+      "estimated_yuan": 1.0,
       "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791765.html",
-      "published_at": "12-26 00:04",
-      "is_new": true,
-      "region": "hubei",
-      "region_label": "湖北"
+      "url": "http://www.0818tuan.com/xbhd/2791849.html",
+      "published_at": "12-26 09:05",
+      "is_new": true
     },
     {
       "id": "gn_80776472d0",
@@ -573,14 +1143,14 @@
       ],
       "card_type": "credit",
       "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "限时优惠",
       "estimated_yuan": 5.0,
       "source": "凤凰网",
       "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE9NVjc2VF9KTm9FSzQwLWZkemkzdTNkR1UxVVBQRkJaZFBVU3ZJVkNKMmFER2lhOXdVVFJONTdzWHBrUUhDWk80OWowMmROazA?oc=5",
       "published_at": "12-24",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
+      "is_new": true
     },
     {
       "id": "gn_4ea249c4b2",
@@ -591,50 +1161,14 @@
       ],
       "card_type": "both",
       "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "限时优惠",
       "estimated_yuan": 5.0,
       "source": "搜狐网",
       "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOOHhhM2NZbUdPSUMwQmdpZlJVSm5ETHNVUGZoWHFld3plS1FoQ2t1Qk11a0g0YTNaa09JZWxpVWNaaHl6THlGXzJHdWgtMTdjT01HRXZIT0FLMHlLYWctLXY5cHFsQkxfZHZ5ck1oT1JzNVNBZXd6Q2UxWjFjeGpUOUpRTE5xeVQt?oc=5",
       "published_at": "12-25",
-      "is_new": true,
-      "region": "national",
-      "region_label": "全国通用"
-    },
-    {
-      "id": "gn_28edf8ff31",
-      "title": "成都7大消费券今日发放！支付宝、云闪付、小程序…多平台可领",
-      "summary": "来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
-      "banks": [
-        "unionpay"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
-      "source": "凤凰网",
-      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9PQ196OU80SHJySmU5NS1TUGdiMktQRHY1QW5acWotNUFhUm9kbzRQU0Q1b0lla3M4c19RLVNHMXBCdDJjcUFURE1oYVg?oc=5",
-      "published_at": "12-18",
-      "is_new": false,
-      "region": "sichuan",
-      "region_label": "四川·成都"
-    },
-    {
-      "id": "gn_0dd79ed09b",
-      "title": "2027广东消费券领取平台汇总（云闪付+美团+抖音+同程+猫眼等等）",
-      "summary": "来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
-      "banks": [
-        "unionpay"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
-      "source": "凤凰网",
-      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE1aeXprSFFRRHVsR3pFVE9UV1NsVkxKZ3Zod3Y2VXMzOXVLQm9DV3pKM3Vhc3ZMemhtaVRUdHFlN3FxcVJIcWFibDZSenM?oc=5",
-      "published_at": "12-16",
-      "is_new": false,
-      "region": "guangdong",
-      "region_label": "广东"
+      "is_new": true
     },
     {
       "id": "gn_9a8200cf83",
@@ -645,14 +1179,50 @@
       ],
       "card_type": "both",
       "category": "dining",
+      "region": "guizhou",
+      "region_label": "贵州·安顺",
       "value_hint": "最高减 ¥100",
-      "estimated_yuan": 30.0,
+      "estimated_yuan": 50.0,
       "source": "腾讯新闻",
       "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBxUUtRem5JYjl4TUlGUWt5V0xOMXMtdzU4LXhhSExPN3dsbjluS254ZHpKRy1pZ292MVEwYUFib2hjN2lhazVPcUxZMG9DdU9PTEtLY2Fn?oc=5",
       "published_at": "12-07",
-      "is_new": false,
-      "region": "guizhou",
-      "region_label": "贵州·安顺"
+      "is_new": false
+    },
+    {
+      "id": "gn_28edf8ff31",
+      "title": "成都7大消费券今日发放！支付宝、云闪付、小程序…多平台可领",
+      "summary": "来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
+      "banks": [
+        "unionpay"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "sichuan",
+      "region_label": "四川·成都",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "凤凰网",
+      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9PQ196OU80SHJySmU5NS1TUGdiMktQRHY1QW5acWotNUFhUm9kbzRQU0Q1b0lla3M4c19RLVNHMXBCdDJjcUFURE1oYVg?oc=5",
+      "published_at": "12-18",
+      "is_new": false
+    },
+    {
+      "id": "gn_0dd79ed09b",
+      "title": "2027广东消费券领取平台汇总（云闪付+美团+抖音+同程+猫眼等等）",
+      "summary": "来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
+      "banks": [
+        "unionpay"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "guangdong",
+      "region_label": "广东",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "凤凰网",
+      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE1aeXprSFFRRHVsR3pFVE9UV1NsVkxKZ3Zod3Y2VXMzOXVLQm9DV3pKM3Vhc3ZMemhtaVRUdHFlN3FxcVJIcWFibDZSenM?oc=5",
+      "published_at": "12-16",
+      "is_new": false
     }
   ],
   "recurring_deals": [
@@ -1093,431 +1663,6 @@
       "path": "数字人民币 App → 服务 → 消费红包",
       "region": "national",
       "region_label": "全国通用"
-    }
-  ],
-  "regions": [
-    {
-      "id": "beijing",
-      "name": "北京",
-      "hot": true,
-      "cities": [
-        "北京",
-        "京城",
-        "海淀",
-        "朝阳",
-        "通州"
-      ]
-    },
-    {
-      "id": "shanghai",
-      "name": "上海",
-      "hot": true,
-      "cities": [
-        "上海",
-        "沪上",
-        "浦东",
-        "徐汇"
-      ]
-    },
-    {
-      "id": "guangdong",
-      "name": "广东",
-      "hot": true,
-      "cities": [
-        "广东",
-        "深圳",
-        "广州",
-        "东莞",
-        "佛山",
-        "珠海",
-        "惠州",
-        "中山"
-      ]
-    },
-    {
-      "id": "zhejiang",
-      "name": "浙江",
-      "hot": true,
-      "cities": [
-        "浙江",
-        "杭州",
-        "宁波",
-        "温州",
-        "嘉兴",
-        "绍兴",
-        "金华",
-        "台州"
-      ]
-    },
-    {
-      "id": "jiangsu",
-      "name": "江苏",
-      "hot": true,
-      "cities": [
-        "江苏",
-        "南京",
-        "苏州",
-        "无锡",
-        "常州",
-        "南通",
-        "徐州",
-        "扬州"
-      ]
-    },
-    {
-      "id": "sichuan",
-      "name": "四川",
-      "hot": true,
-      "cities": [
-        "四川",
-        "成都",
-        "绵阳",
-        "德阳",
-        "宜宾",
-        "南充",
-        "泸州",
-        "乐山"
-      ]
-    },
-    {
-      "id": "shandong",
-      "name": "山东",
-      "hot": true,
-      "cities": [
-        "山东",
-        "济南",
-        "青岛",
-        "烟台",
-        "潍坊",
-        "临沂",
-        "淄博",
-        "济宁"
-      ]
-    },
-    {
-      "id": "hubei",
-      "name": "湖北",
-      "hot": true,
-      "cities": [
-        "湖北",
-        "武汉",
-        "宜昌",
-        "襄阳",
-        "荆州",
-        "黄石",
-        "十堰",
-        "孝感"
-      ]
-    },
-    {
-      "id": "tianjin",
-      "name": "天津",
-      "hot": false,
-      "cities": [
-        "天津",
-        "滨海新区"
-      ]
-    },
-    {
-      "id": "chongqing",
-      "name": "重庆",
-      "hot": false,
-      "cities": [
-        "重庆",
-        "渝中",
-        "江北"
-      ]
-    },
-    {
-      "id": "fujian",
-      "name": "福建",
-      "hot": false,
-      "cities": [
-        "福建",
-        "福州",
-        "厦门",
-        "泉州",
-        "漳州",
-        "莆田",
-        "宁德",
-        "龙岩"
-      ]
-    },
-    {
-      "id": "henan",
-      "name": "河南",
-      "hot": false,
-      "cities": [
-        "河南",
-        "郑州",
-        "洛阳",
-        "南阳",
-        "许昌",
-        "新乡",
-        "开封",
-        "安阳"
-      ]
-    },
-    {
-      "id": "hunan",
-      "name": "湖南",
-      "hot": false,
-      "cities": [
-        "湖南",
-        "长沙",
-        "株洲",
-        "湘潭",
-        "衡阳",
-        "岳阳",
-        "常德",
-        "郴州"
-      ]
-    },
-    {
-      "id": "anhui",
-      "name": "安徽",
-      "hot": false,
-      "cities": [
-        "安徽",
-        "合肥",
-        "芜湖",
-        "蚌埠",
-        "马鞍山",
-        "安庆",
-        "阜阳",
-        "滁州"
-      ]
-    },
-    {
-      "id": "hebei",
-      "name": "河北",
-      "hot": false,
-      "cities": [
-        "河北",
-        "石家庄",
-        "唐山",
-        "保定",
-        "廊坊",
-        "沧州",
-        "邯郸",
-        "秦皇岛"
-      ]
-    },
-    {
-      "id": "shaanxi",
-      "name": "陕西",
-      "hot": false,
-      "cities": [
-        "陕西",
-        "西安",
-        "咸阳",
-        "宝鸡",
-        "榆林",
-        "渭南",
-        "延安",
-        "汉中"
-      ]
-    },
-    {
-      "id": "liaoning",
-      "name": "辽宁",
-      "hot": false,
-      "cities": [
-        "辽宁",
-        "沈阳",
-        "大连",
-        "鞍山",
-        "抚顺",
-        "锦州",
-        "营口",
-        "盘锦"
-      ]
-    },
-    {
-      "id": "jiangxi",
-      "name": "江西",
-      "hot": false,
-      "cities": [
-        "江西",
-        "南昌",
-        "赣州",
-        "九江",
-        "吉安",
-        "上饶",
-        "宜春",
-        "抚州"
-      ]
-    },
-    {
-      "id": "guangxi",
-      "name": "广西",
-      "hot": false,
-      "cities": [
-        "广西",
-        "南宁",
-        "柳州",
-        "桂林",
-        "玉林",
-        "北海",
-        "钦州",
-        "百色"
-      ]
-    },
-    {
-      "id": "shanxi",
-      "name": "山西",
-      "hot": false,
-      "cities": [
-        "山西",
-        "太原",
-        "大同",
-        "运城",
-        "临汾",
-        "长治",
-        "晋中",
-        "晋城"
-      ]
-    },
-    {
-      "id": "yunnan",
-      "name": "云南",
-      "hot": false,
-      "cities": [
-        "云南",
-        "昆明",
-        "曲靖",
-        "大理",
-        "玉溪",
-        "红河",
-        "丽江",
-        "西双版纳"
-      ]
-    },
-    {
-      "id": "heilongjiang",
-      "name": "黑龙江",
-      "hot": false,
-      "cities": [
-        "黑龙江",
-        "哈尔滨",
-        "大庆",
-        "齐齐哈尔",
-        "牡丹江",
-        "佳木斯"
-      ]
-    },
-    {
-      "id": "jilin",
-      "name": "吉林",
-      "hot": false,
-      "cities": [
-        "吉林",
-        "长春",
-        "延边",
-        "四平",
-        "通化",
-        "松原"
-      ]
-    },
-    {
-      "id": "guizhou",
-      "name": "贵州",
-      "hot": false,
-      "cities": [
-        "贵州",
-        "贵阳",
-        "遵义",
-        "安顺",
-        "毕节",
-        "六盘水",
-        "黔南",
-        "黔东南"
-      ]
-    },
-    {
-      "id": "gansu",
-      "name": "甘肃",
-      "hot": false,
-      "cities": [
-        "甘肃",
-        "兰州",
-        "天水",
-        "酒泉",
-        "庆阳",
-        "张掖"
-      ]
-    },
-    {
-      "id": "neimenggu",
-      "name": "内蒙古",
-      "hot": false,
-      "cities": [
-        "内蒙古",
-        "呼和浩特",
-        "包头",
-        "鄂尔多斯",
-        "赤峰",
-        "通辽",
-        "呼伦贝尔"
-      ]
-    },
-    {
-      "id": "xinjiang",
-      "name": "新疆",
-      "hot": false,
-      "cities": [
-        "新疆",
-        "乌鲁木齐",
-        "克拉玛依",
-        "喀什",
-        "伊犁",
-        "昌吉"
-      ]
-    },
-    {
-      "id": "hainan",
-      "name": "海南",
-      "hot": false,
-      "cities": [
-        "海南",
-        "海口",
-        "三亚",
-        "儋州",
-        "琼海"
-      ]
-    },
-    {
-      "id": "ningxia",
-      "name": "宁夏",
-      "hot": false,
-      "cities": [
-        "宁夏",
-        "银川",
-        "吴忠",
-        "石嘴山",
-        "中卫"
-      ]
-    },
-    {
-      "id": "qinghai",
-      "name": "青海",
-      "hot": false,
-      "cities": [
-        "青海",
-        "西宁",
-        "海东"
-      ]
-    },
-    {
-      "id": "xizang",
-      "name": "西藏",
-      "hot": false,
-      "cities": [
-        "西藏",
-        "拉萨",
-        "林芝",
-        "日喀则"
-      ]
     }
   ]
 }

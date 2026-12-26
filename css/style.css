@@ -561,6 +561,9 @@ a { color: inherit; text-decoration: none; }
   overflow-x: auto;
   scrollbar-width: none;
   min-width: 0;
+  padding-right: 14px;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
 .hero-bank-dots::-webkit-scrollbar { display: none; }
 
@@ -798,6 +801,88 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ==========================================================================
+   Pre-Checkout Search, Sort & Quick Keyword Tags
+   ========================================================================== */
+
+.radar-search-wrap {
+  margin-bottom: 10px;
+}
+
+.radar-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.radar-search-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-muted);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.16s ease;
+}
+.radar-search-box:focus-within {
+  border-color: var(--accent-border);
+}
+
+.sort-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sort-pill-btn:active { transform: scale(0.95); }
+.sort-pill-btn.is-active {
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.quick-search-tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 8px;
+}
+.quick-search-tags::-webkit-scrollbar { display: none; }
+
+.qtag-btn {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border-radius: var(--radius-pill);
+  padding: 4px 8.5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.qtag-btn:active { transform: scale(0.95); background: var(--bg-chip); }
+
+/* ==========================================================================
    Slim Sticky Glass Filter Bar
    ========================================================================== */
 
@@ -902,13 +987,29 @@ a { color: inherit; text-decoration: none; }
   border: none;
   background: transparent;
   color: var(--text-muted);
-  padding: 4px 9px;
+  padding: 4px 7.5px;
   border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   transition: all 0.15s ease;
+}
+.seg-dot {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 0 4px;
+  min-width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-strong);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .seg-btn.active {
   background: var(--bg-card);
@@ -969,6 +1070,44 @@ a { color: inherit; text-decoration: none; }
   background: var(--region-bg);
   color: var(--region-fg);
   white-space: nowrap;
+}
+
+.dismiss-restore-pill {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  padding: 1.5px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.active-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.bank-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-active-bg);
+  color: var(--ink-active-fg);
+  border: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bank-filter-chip-close {
+  opacity: 0.72;
+  font-size: 13px;
+  line-height: 1;
 }
 
 /* ==========================================================================
@@ -1207,6 +1346,17 @@ a { color: inherit; text-decoration: none; }
 }
 .copy-path-btn:active { transform: scale(0.94); }
 
+.deal-meta-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
 .deal-footer {
   position: relative;
   z-index: 1;
@@ -1218,15 +1368,33 @@ a { color: inherit; text-decoration: none; }
   border-top: 1px dashed var(--border-hairline);
 }
 
-.deal-meta-left {
+.deal-micro-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text-muted);
-  min-width: 0;
-  flex-wrap: wrap;
+  gap: 5px;
+  flex-shrink: 0;
 }
+
+.micro-icon-btn {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.micro-icon-btn:active { transform: scale(0.9); }
+.micro-icon-btn.is-saved {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+.micro-icon-btn.is-saved svg { fill: currentColor; }
 
 .deal-actions-right {
   display: flex;
@@ -1319,6 +1487,13 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  cursor: pointer;
+  border: none;
+  text-align: left;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.virtual-bank-card:active {
+  transform: scale(0.96);
 }
 
 .virtual-bank-card::before {
@@ -1502,6 +1677,7 @@ a { color: inherit; text-decoration: none; }
 }
 .preset-btn:active { transform: scale(0.95); background: var(--bg-chip); }
 .preset-btn.danger { color: var(--danger-fg); background: var(--danger-bg); border-color: transparent; }
+.preset-btn.is-backup { color: var(--region-fg); background: var(--region-bg); border-color: transparent; }
 
 .wallet-search-box {
   display: flex;
@@ -1768,6 +1944,203 @@ a { color: inherit; text-decoration: none; }
 .savings-stat strong { font-size: 15px; font-weight: 800; color: #FFFFFF; }
 
 .section-block-gap { margin-top: 22px; }
+
+.section-actions-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Monthly Guaranteed Checklist Card */
+.checklist-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px 14px 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.checklist-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.checklist-bar-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-chip);
+  overflow: hidden;
+  margin-bottom: 11px;
+}
+.checklist-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #10B981 0%, #F5B942 100%);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.checklist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.chk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  transition: opacity 0.16s ease;
+}
+.chk-row.is-done { opacity: 0.65; }
+
+.chk-row-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.chk-bank-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chk-info { min-width: 0; }
+.chk-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chk-row.is-done .chk-title { text-decoration: line-through; }
+.chk-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chk-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Bank ROI Leaderboard */
+.roi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.roi-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.roi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.roi-bank {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+}
+
+.roi-rank {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--bg-chip);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.roi-rank.is-top {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.roi-val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.roi-cnt {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.roi-amt {
+  font-weight: 800;
+  color: var(--fresh-fg);
+}
+
+.roi-bar-track {
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+.roi-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Backup & Restore Modal */
+.backup-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.backup-textarea {
+  width: 100%;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  padding: 9px 10px;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+  outline: none;
+}
+.backup-textarea:focus { border-color: var(--accent-border); }
+.backup-file-label {
+  height: 36px;
+  cursor: pointer;
+}
 
 .section-header {
   display: flex;

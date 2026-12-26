@@ -81,15 +81,17 @@
 
 - **视觉设计体系（2.0 质感卡包风）**：
   - 亮色模式采用暖象牙白画布 + 墨黑激活态 + 黑金雷达总览卡；暗黑模式采用曜石黑金属质感 + 香槟金高亮，全局无粗糙 Emoji 控件，统一使用内联 SVG。
-  - Tab 1 合并了状态与卡包摘要为一体式黑金「雷达总览卡」，新增横向「精选必看」高价值卡片滑轨、轻量化毛玻璃吸顶筛选条，以及带银行品牌色左竖条与淡色晕染的票券式羊毛卡片。
-  - Tab 2 顶部内置 Apple Wallet 风格横向滑动「虚拟金属银行卡包」，展示已选各行的实体质感卡片与匹配羊毛数。
-  - Tab 3 内置黑金回血主卡、奶茶自由进度条、8 格周历与带银行色标头像的打卡明细，底部采用悬浮毛玻璃胶囊导航坞（Floating Dock）。
+  - Tab 1 合并了状态与卡包摘要为一体式黑金「雷达总览卡」，新增横向「精选必看」高价值卡片滑轨、结账前秒查搜索与排序条（支持热门词快选、按预估金额/最新排序）、轻量化毛玻璃吸顶筛选条（含「待薅」收藏视图与忽略恢复），以及带银行品牌色左竖条与淡色晕染的票券式羊毛卡片（内置待薅收藏、`.ics` 原生日历提醒导出、一键复制分享文案、忽略隐藏）。
+  - Tab 2 顶部内置 Apple Wallet 风格横向滑动「虚拟金属银行卡包」，点击任意实体卡可直接跳转筛选该行专属羊毛；同时支持配置备份与换机恢复（`CARDWOOL1:` 备份码与 JSON 文件）。
+  - Tab 3 内置黑金回血主卡、奶茶自由进度条、「本月必领固定大毛」月度自动重置清单、8 格周历、「各银行回血排行」柱状条与带银行色标头像的打卡明细，底部采用悬浮毛玻璃胶囊导航坞（Floating Dock）。
 - **零构建原则**：保持原生 HTML/CSS/ES6，不引入 npm/webpack/外部 CDN，保证 GitHub Pages 直接推送即可生效且国内手机打开秒开。
 - **`localStorage` 键名**：
   - `cardwool_theme_v1`: 亮色/暗黑主题偏好（`"light" | "dark"`）
   - `cardwool_wallet_v1`: 用户持卡配置，格式 `{ [bankId]: { debit: boolean, credit: boolean } }`
   - `cardwool_region_v1`: 用户常驻地区设置（`"all"` 不限地区，或省级 ID 如 `"guangdong"`，设置后自动展示「全国通用 + 本地专属」并屏蔽其他省市羊毛）
-  - `cardwool_claimed_v1`: 已薅打卡账本，格式 `{ [dealId]: { id, title, bank, amount, claimed_at, month } }`
+  - `cardwool_claimed_v1`: 已薅打卡账本，格式 `{ [claimKey]: { id, title, banks, amount, claimed_at, month } }`（月度固定活动按 `id@YYYY-MM` 存储，每月 1 日自动重置清单同时保留历史回血总额）
+  - `cardwool_saved_v1`: 「稍后薅」收藏的羊毛 ID 数组
+  - `cardwool_hidden_v1`: 用户忽略/屏蔽的单条实时线报 ID 数组
   - `cardwool_gh_pat_v1`: 可选本机 GitHub Fine-Grained Token（仅用于网页内一键触发 `workflow_dispatch`，绝不上传第三方）
 - **本地双击预览兼容**：`js/app.js` 优先 `fetch('./data/deals.json')`（以及点击刷新时直连 `raw.githubusercontent.com` 绕过 Pages CDN 缓存）；若在 `file://` 协议下遭遇浏览器 CORS 拦截，自动回退到脚本尾部内嵌的 `FILE_PREVIEW_FALLBACK` 预览快照。
 - **每次修改 `data/deals.json` 结构时**：需同步检查 `js/app.js` 的渲染逻辑与 `FILE_PREVIEW_FALLBACK` 兜底数据。
