@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#F7F5F0" id="meta-theme-color">
+  <meta name="theme-color" content="#F4F3EF" id="meta-theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>卡毛雷达 · 银行卡羊毛与持卡优惠看板</title>
@@ -15,48 +15,54 @@
         var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
         var meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1116' : '#F7F5F0');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0A0B0F' : '#F4F3EF');
       } catch (e) {}
     })();
   </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
   <div class="app-shell">
     <!-- Sticky Top App Bar -->
     <header class="top-bar">
       <div class="top-bar-inner">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="5" width="20" height="14" rx="3"/>
-              <line x1="2" y1="10" x2="22" y2="10"/>
-              <line x1="6" y1="15" x2="10" y2="15"/>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="3.2"/>
+              <path d="M2 10h20"/>
+              <path d="M6.5 15h3.5"/>
+              <circle cx="17" cy="15" r="1.4" fill="currentColor" stroke="none"/>
             </svg>
           </div>
           <div class="brand-text">
-            <h1 class="brand-title">卡毛雷达</h1>
+            <div class="brand-title-row">
+              <h1 class="brand-title">卡毛雷达</h1>
+              <span class="brand-tag">RADAR</span>
+            </div>
             <span class="brand-sub">持卡专属羊毛自动巡检</span>
           </div>
         </div>
 
         <div class="top-actions">
-          <button type="button" class="header-status-pill" id="header-status-pill" aria-label="查看数据更新时间">
+          <button type="button" class="header-status-pill" id="header-status-pill" aria-label="查看数据更新时间与云端抓取">
             <span class="status-dot" aria-hidden="true"></span>
-            <span class="status-pill-text">加载中...</span>
+            <span class="status-pill-text">加载中</span>
           </button>
-          <button type="button" class="icon-btn" id="btn-header-refresh" aria-label="拉取最新羊毛数据" title="拉取最新羊毛">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="icon-btn" id="btn-header-refresh" aria-label="拉取最新羊毛数据" title="同步最新线报">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
               <polyline points="21 3 21 9 15 9"/>
             </svg>
           </button>
           <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换亮色或暗黑主题" title="切换主题">
-            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="4"/>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
             </svg>
-            <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
             </svg>
           </button>
@@ -77,63 +83,94 @@
 
       <!-- TAB 1: 羊毛雷达 -->
       <section class="tab-panel active" id="panel-radar" data-tab="radar" aria-label="羊毛雷达">
-        <!-- Freshness & Sync Card -->
-        <div class="freshness-card" id="freshness-banner">
-          <div class="freshness-top">
+        <!-- Unified Premium Radar Pass (Freshness + Wallet Summary + Actions) -->
+        <article class="radar-hero-pass" id="freshness-banner">
+          <div class="hero-pass-glow" aria-hidden="true"></div>
+          <svg class="hero-pass-pattern" viewBox="0 0 360 160" fill="none" aria-hidden="true">
+            <circle cx="320" cy="20" r="95" stroke="currentColor" stroke-opacity="0.09" stroke-width="1"/>
+            <circle cx="320" cy="20" r="65" stroke="currentColor" stroke-opacity="0.09" stroke-width="1"/>
+            <circle cx="320" cy="20" r="35" stroke="currentColor" stroke-opacity="0.09" stroke-width="1"/>
+          </svg>
+
+          <div class="hero-pass-top">
             <div class="freshness-badge">
               <span class="status-dot"></span>
               <span id="freshness-label">正在校验最新抓取时间...</span>
             </div>
-            <span class="freshness-cycle" id="freshness-cycle">每2天自动巡检</span>
+            <div class="hero-pass-actions">
+              <button type="button" class="hero-ghost-btn" id="btn-pull-latest" title="同步最新线报">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                  <polyline points="21 3 21 9 15 9"/>
+                </svg>
+                <span>同步</span>
+              </button>
+              <button type="button" class="hero-ghost-btn is-gold" id="btn-cloud-crawl" title="触发云端抓羊毛">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+                </svg>
+                <span>云端抓取</span>
+              </button>
+            </div>
           </div>
-          <div class="freshness-meta" id="freshness-meta">
-            <span>最近全网巡检：--</span>
+
+          <!-- Dynamic Wallet Hero Body -->
+          <div class="hero-wallet-body" id="wallet-hero-card"></div>
+
+          <div class="hero-pass-foot">
+            <div class="freshness-meta" id="freshness-meta">
+              <span>最近巡检：--</span>
+            </div>
+            <span class="freshness-cycle" id="freshness-cycle">每2天自动</span>
           </div>
-          <div class="freshness-actions">
-            <button type="button" class="btn-primary-sm" id="btn-pull-latest">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-                <polyline points="21 3 21 9 15 9"/>
-              </svg>
-              <span>同步最新线报</span>
-            </button>
-            <button type="button" class="btn-outline-sm" id="btn-cloud-crawl">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
-              </svg>
-              <span>云端立即抓取</span>
-            </button>
-          </div>
+
           <div class="cloud-run-status hidden" id="cloud-run-status" role="status"></div>
           <div class="freshness-warning hidden" id="freshness-warning"></div>
-        </div>
+        </article>
 
-        <!-- My Wallet Hero Card -->
-        <div class="wallet-hero-card" id="wallet-hero-card"></div>
+        <!-- Curated Top Deals Horizontal Carousel -->
+        <section class="spotlight-section hidden" id="spotlight-section" aria-label="精选大毛">
+          <div class="spotlight-head">
+            <div class="spotlight-title-wrap">
+              <span class="spotlight-spark" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l2.6 6.8L21 11l-6.4 2.2L12 20l-2.6-6.8L3 11l6.4-2.2L12 2z"/>
+                </svg>
+              </span>
+              <h2 class="spotlight-title">精选必看</h2>
+            </div>
+            <span class="spotlight-sub">高价值与本地优先</span>
+          </div>
+          <div class="spotlight-track" id="spotlight-track"></div>
+        </section>
 
-        <!-- Sticky Filter Bar -->
+        <!-- Slim Sticky Glass Filter Bar -->
         <div class="filter-bar-sticky">
           <div class="filter-row-primary">
-            <label class="switch-control" for="toggle-my-cards">
-              <input type="checkbox" id="toggle-my-cards">
-              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-              <span class="switch-label">仅看我的卡</span>
-            </label>
+            <div class="filter-left-group">
+              <label class="switch-control" for="toggle-my-cards">
+                <input type="checkbox" id="toggle-my-cards">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-label">我的卡</span>
+              </label>
 
-            <button type="button" class="region-pill-btn" id="btn-region-radar" aria-label="设置所在地区过滤地方羊毛">
-              <span class="region-pin" aria-hidden="true">📍</span>
-              <span id="radar-region-text">设置地区</span>
-              <span class="region-caret" aria-hidden="true">▾</span>
-            </button>
-          </div>
+              <button type="button" class="region-pill-btn" id="btn-region-radar" aria-label="设置所在地区过滤地方羊毛">
+                <svg class="region-pin-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+                <span id="radar-region-text">设置地区</span>
+                <svg class="region-caret-svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+            </div>
 
-          <div class="filter-row-sub">
             <div class="type-segments" id="type-segments" role="group" aria-label="羊毛来源筛选">
               <button type="button" class="seg-btn active" data-source="all">全部</button>
-              <button type="button" class="seg-btn" data-source="live">实时线报</button>
-              <button type="button" class="seg-btn" data-source="recurring">周期必薅</button>
+              <button type="button" class="seg-btn" data-source="live">实时</button>
+              <button type="button" class="seg-btn" data-source="recurring">周期</button>
             </div>
-            <span class="region-hidden-hint hidden tabular" id="region-hidden-hint"></span>
           </div>
 
           <div class="category-pills" id="category-pills" role="group" aria-label="羊毛分类筛选">
@@ -146,10 +183,13 @@
           </div>
         </div>
 
-        <!-- Result Count Row -->
+        <!-- Result Count & Region Hint Row -->
         <div class="result-meta-row">
-          <span class="result-count" id="radar-result-count">共 0 条羊毛</span>
-          <span class="result-tip" id="radar-today-hint">今日匹配实时优先</span>
+          <div class="result-left-meta">
+            <span class="result-count" id="radar-result-count">共 0 条羊毛</span>
+            <span class="region-hidden-hint hidden tabular" id="region-hidden-hint"></span>
+          </div>
+          <span class="result-tip" id="radar-today-hint">今日优先</span>
         </div>
 
         <!-- Deals Feed -->
@@ -158,29 +198,40 @@
 
       <!-- TAB 2: 我的卡包 -->
       <section class="tab-panel" id="panel-wallet" data-tab="wallet" aria-label="我的卡包">
+        <!-- Virtual Metallic Bank Card Deck -->
+        <div class="wallet-deck-wrap" id="wallet-deck-wrap"></div>
+
         <div class="card wallet-summary-box">
           <div class="wallet-summary-top">
             <div>
-              <h2 class="card-title">选择你持有的银行卡</h2>
-              <p class="card-subtitle">区分储蓄卡与信用卡，选完后首页自动为你精准匹配羊毛</p>
+              <h2 class="card-title">管理我的银行卡</h2>
+              <p class="card-subtitle">精准区分储蓄卡与信用卡，实时过滤专属羊毛</p>
             </div>
             <span class="count-chip-accent tabular" id="wallet-total-badge">0 张卡</span>
           </div>
 
-          <div class="selected-chips-wrap" id="selected-cards-preview"></div>
+          <div class="selected-chips-wrap hidden" id="selected-cards-preview"></div>
 
           <!-- Region Setting Inside Wallet -->
           <div class="wallet-region-bar">
             <div class="wallet-region-info">
-              <span class="wallet-region-label">📍 常驻地区</span>
-              <strong id="wallet-region-value">不限（看全部省市）</strong>
+              <span class="wallet-region-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+              </span>
+              <div class="wallet-region-text">
+                <span class="wallet-region-label">常驻地区</span>
+                <strong id="wallet-region-value">不限（看全部省市）</strong>
+              </div>
             </div>
-            <button type="button" class="text-btn" id="btn-region-wallet">切换地区 ›</button>
+            <button type="button" class="pill-action-btn" id="btn-region-wallet">切换 ›</button>
           </div>
 
           <div class="preset-row">
-            <button type="button" class="preset-btn" data-preset="debit_basic">储蓄卡刚需党</button>
-            <button type="button" class="preset-btn" data-preset="credit_pro">信用卡薅毛党</button>
+            <button type="button" class="preset-btn" data-preset="debit_basic">储蓄卡刚需</button>
+            <button type="button" class="preset-btn" data-preset="credit_pro">信用卡达人</button>
             <button type="button" class="preset-btn" data-preset="all">全选</button>
             <button type="button" class="preset-btn danger" data-preset="clear">清空</button>
           </div>
@@ -192,7 +243,7 @@
             <circle cx="11" cy="11" r="8"/>
             <path d="M21 21l-4.35-4.35"/>
           </svg>
-          <input type="text" id="bank-search-input" class="wallet-search-input" placeholder="快速搜索银行（如 招行 / 建行 / 农行 / 云闪付）">
+          <input type="text" id="bank-search-input" class="wallet-search-input" placeholder="搜索银行名称或 App（如 招行 / 建行 / 云闪付）">
           <button type="button" class="search-clear-btn hidden" id="bank-search-clear" aria-label="清空">×</button>
         </div>
 
@@ -202,15 +253,29 @@
 
       <!-- TAB 3: 账本与日历 -->
       <section class="tab-panel" id="panel-ledger" data-tab="ledger" aria-label="账本与日历">
-        <!-- Monthly Savings Hero -->
+        <!-- Monthly Savings Premium Black-Gold Card -->
         <article class="savings-hero-card">
+          <div class="savings-card-glow" aria-hidden="true"></div>
+          <svg class="savings-card-mesh" viewBox="0 0 360 190" fill="none" aria-hidden="true">
+            <path d="M-20 155 Q 90 105, 190 140 T 390 110" stroke="currentColor" stroke-opacity="0.14" stroke-width="1.2"/>
+            <path d="M-20 175 Q 110 125, 220 160 T 390 135" stroke="currentColor" stroke-opacity="0.09" stroke-width="1.2"/>
+          </svg>
+
           <div class="savings-top">
             <div>
               <span class="savings-label" id="savings-month-label">本月累计回血</span>
-              <div class="savings-big-num tabular" id="savings-month-total">¥0.0</div>
+              <div class="savings-big-num tabular" id="savings-month-total">¥0</div>
             </div>
-            <div class="savings-cup-badge" id="savings-cup-badge">☕ 0 杯奶茶</div>
+            <div class="savings-cup-badge" id="savings-cup-badge">约省 0 杯奶茶</div>
           </div>
+
+          <div class="savings-milestone">
+            <div class="milestone-track">
+              <div class="milestone-fill" id="savings-milestone-fill" style="width:0%"></div>
+            </div>
+            <span class="milestone-text tabular" id="savings-milestone-text">再省 ¥15 解锁本月第 1 杯免费奶茶</span>
+          </div>
+
           <div class="savings-stats-row">
             <div class="savings-stat">
               <span class="savings-stat-label">本月已薅</span>
@@ -218,10 +283,10 @@
             </div>
             <div class="savings-stat">
               <span class="savings-stat-label">历史总回血</span>
-              <strong class="tabular" id="savings-all-total">¥0.0</strong>
+              <strong class="tabular" id="savings-all-total">¥0</strong>
             </div>
             <div class="savings-stat">
-              <span class="savings-stat-label">历史总笔数</span>
+              <span class="savings-stat-label">累计打卡</span>
               <strong class="tabular" id="savings-all-count">0 笔</strong>
             </div>
           </div>
@@ -231,8 +296,8 @@
         <section class="section-block">
           <div class="section-header">
             <div>
-              <h2 class="section-title">每周银行羊毛日历</h2>
-              <p class="section-subtitle">按星期查看各大行固定招牌活动，不错过周三/周五半价</p>
+              <h2 class="section-title">银行羊毛周历</h2>
+              <p class="section-subtitle">各大行固定周三/周五半价与月度重置权益</p>
             </div>
             <label class="mini-check">
               <input type="checkbox" id="calendar-my-cards-only">
@@ -248,7 +313,7 @@
         <section class="section-block section-block-gap">
           <div class="section-header">
             <div class="section-title-wrap">
-              <h2 class="section-title">我的已薅打卡记录</h2>
+              <h2 class="section-title">已薅回血明细</h2>
               <span class="count-chip tabular" id="claimed-count-chip">0</span>
             </div>
             <button type="button" class="text-btn danger hidden" id="btn-clear-ledger">清空账本</button>
@@ -262,13 +327,15 @@
       </footer>
     </main>
 
-    <!-- Fixed Bottom Tab Navigation -->
+    <!-- Floating Frosted-Glass Bottom Dock -->
     <nav class="bottom-nav" aria-label="主导航栏">
       <div class="bottom-nav-inner">
         <button type="button" class="nav-item active" data-nav="radar" aria-current="page">
           <span class="nav-icon" aria-hidden="true">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="4.5"/>
+              <path d="M12 12l5.5-5.5"/>
             </svg>
             <span class="nav-badge hidden tabular" id="nav-radar-badge">0</span>
           </span>
@@ -277,9 +344,10 @@
 
         <button type="button" class="nav-item" data-nav="wallet">
           <span class="nav-icon" aria-hidden="true">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="5" width="20" height="14" rx="2.5"/>
-              <line x1="2" y1="10" x2="22" y2="10"/>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2.8"/>
+              <path d="M2 10h20"/>
+              <path d="M6.5 15h3"/>
             </svg>
             <span class="nav-badge hidden tabular" id="nav-wallet-badge">0</span>
           </span>
@@ -288,14 +356,14 @@
 
         <button type="button" class="nav-item" data-nav="ledger">
           <span class="nav-icon" aria-hidden="true">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2.5"/>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="17" rx="2.8"/>
               <line x1="16" y1="2" x2="16" y2="6"/>
               <line x1="8" y1="2" x2="8" y2="6"/>
               <line x1="3" y1="10" x2="21" y2="10"/>
             </svg>
           </span>
-          <span class="nav-label">账本与日历</span>
+          <span class="nav-label">账本周历</span>
         </button>
       </div>
     </nav>
@@ -304,10 +372,11 @@
   <!-- Cloud Crawl Modal (GitHub Actions workflow_dispatch) -->
   <div class="modal-backdrop hidden" id="cloud-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
     <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
       <div class="modal-head">
         <div>
           <h3 class="modal-title" id="cloud-modal-title">云端全网抓取最新羊毛</h3>
-          <p class="modal-sub">触发 GitHub Actions 立即巡检全网线报与银行大促并推送更新</p>
+          <p class="modal-sub">触发 GitHub Actions 立即巡检全网线报并推送更新</p>
         </div>
         <button type="button" class="close-btn" id="cloud-modal-close" aria-label="关闭窗口">×</button>
       </div>
@@ -315,7 +384,7 @@
       <div class="modal-status-box" id="cloud-modal-last-run">正在查询云端最新巡检记录...</div>
 
       <div class="hidden" id="cloud-token-ready">
-        <p class="modal-hint">已检测到本机保存的 GitHub Token，点一下即可直接在网页内启动云端抓取并自动同步新线报。</p>
+        <p class="modal-hint">已检测到本机保存的 GitHub Token，点一下即可在页内直接启动云端抓取并自动同步。</p>
         <button type="button" class="modal-btn-primary" id="btn-trigger-cloud-now">立即触发云端抓取（约 30~60 秒）</button>
         <div class="modal-sub-actions">
           <button type="button" class="text-btn" id="btn-change-token">更换 Token</button>
@@ -333,13 +402,13 @@
           </ol>
           <div class="token-input-row">
             <input type="password" id="gh-token-input" class="token-input" placeholder="粘贴 github_pat_... Token" autocomplete="off">
-            <button type="button" class="btn-primary-sm" style="height:38px;padding:0 14px" id="btn-save-and-run-token">保存并抓取</button>
+            <button type="button" class="btn-primary-sm" style="height:40px;padding:0 15px" id="btn-save-and-run-token">保存并抓取</button>
           </div>
         </div>
 
         <div class="modal-option-card">
           <div class="modal-option-title">方式二：免配置直接前往手动触发</div>
-          <a class="btn-outline-sm" style="width:100%;margin-top:6px;height:36px" href="https://github.com/zlosraa/stock-morning-brief/actions/workflows/update_deals.yml" target="_blank" rel="noopener noreferrer">
+          <a class="btn-outline-sm" style="width:100%;margin-top:8px;height:38px" href="https://github.com/zlosraa/stock-morning-brief/actions/workflows/update_deals.yml" target="_blank" rel="noopener noreferrer">
             打开 GitHub Actions 手动点 Run workflow ›
           </a>
         </div>
@@ -350,6 +419,7 @@
   <!-- Quick Claim Amount Modal -->
   <div class="modal-backdrop hidden" id="claim-modal" role="dialog" aria-modal="true" aria-labelledby="claim-modal-title">
     <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
       <div class="modal-head">
         <div>
           <h3 class="modal-title" id="claim-modal-title">记录已薅回血金额</h3>
@@ -378,25 +448,33 @@
   <!-- Region Selection Modal -->
   <div class="modal-backdrop hidden" id="region-modal" role="dialog" aria-modal="true" aria-labelledby="region-modal-title">
     <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
       <div class="modal-head">
         <div>
           <h3 class="modal-title" id="region-modal-title">设置你的常驻地区</h3>
-          <p class="modal-sub">选中后将展示「全国通用 + 本地专属」羊毛，自动屏蔽其他省市限领活动</p>
+          <p class="modal-sub">选中后展示「全国通用 + 本地专属」羊毛，自动屏蔽异地限领活动</p>
         </div>
         <button type="button" class="close-btn" id="region-modal-close" aria-label="关闭窗口">×</button>
       </div>
 
-      <div class="wallet-search-box" style="margin-bottom:10px;box-shadow:none;background:var(--bg-subtle)">
+      <div class="wallet-search-box is-sheet-search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"/>
           <path d="M21 21l-4.35-4.35"/>
         </svg>
-        <input type="text" id="region-search-input" class="wallet-search-input" placeholder="输入省或城市名（如 广东 / 深圳 / 杭州 / 成都）" autocomplete="off">
+        <input type="text" id="region-search-input" class="wallet-search-input" placeholder="搜索省或城市（如 广东 / 深圳 / 成都）" autocomplete="off">
         <button type="button" class="search-clear-btn hidden" id="region-search-clear" aria-label="清空">×</button>
       </div>
 
       <button type="button" class="region-all-btn" id="btn-region-all" data-pick-region="all">
-        <span>🌐 不限地区（显示全国 + 全部省市羊毛）</span>
+        <span class="region-all-left">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span>不限地区（显示全国 + 全部省市）</span>
+        </span>
         <span class="region-check hidden" id="region-all-check">✓</span>
       </button>
 

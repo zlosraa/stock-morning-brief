@@ -121,7 +121,7 @@
   function applyTheme(theme, persist = false) {
     document.documentElement.setAttribute('data-theme', theme);
     const meta = document.getElementById('meta-theme-color');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1116' : '#F7F5F0');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0A0B0F' : '#F4F3EF');
     if (persist) {
       try { localStorage.setItem(STORAGE_KEYS.THEME, theme); } catch (_) {}
     }
@@ -318,16 +318,15 @@
       banner.classList.toggle('is-stale', !isFresh);
     }
     if (label) {
-      if (gapDays <= 0) label.textContent = '今日已巡检最新羊毛';
-      else if (gapDays <= 2) label.textContent = `最近已更新（${gapDays}天前巡检）`;
-      else label.textContent = `已有 ${gapDays} 天未更新，建议点下方立即抓取`;
+      if (gapDays <= 0) label.textContent = '今日已巡检';
+      else if (gapDays <= 2) label.textContent = `${gapDays}天前已更新`;
+      else label.textContent = `${gapDays}天未更新 · 建议抓取`;
     }
-    if (cycle) cycle.textContent = '每 2 天 08:30 自动巡检';
+    if (cycle) cycle.textContent = '每 2 天 08:30 自动';
     if (meta) {
-      const liveCnt = data.live_deals?.length || 0;
-      const recCnt = data.recurring_deals?.length || 0;
-      const modeHint = state.usedFileFallback ? '本地离线预览模式' : `实时 ${liveCnt} 条 · 周期 ${recCnt} 项`;
-      meta.innerHTML = `<span class="tabular">最近巡检：${escapeHtml(updatedAt)}</span><span>${modeHint}</span>`;
+      const shortAt = String(updatedAt || '--').replace(/^\d{4}-/, '');
+      const modeHint = state.usedFileFallback ? '离线预览' : `更新 ${shortAt}`;
+      meta.innerHTML = `<span class="tabular">${escapeHtml(modeHint)}</span>`;
     }
     if (warn) {
       const ws = Array.isArray(data.warnings) ? data.warnings : [];
@@ -385,12 +384,12 @@
 
     if (ownedIds.length === 0) {
       el.innerHTML = `
-        <div class="wallet-hero-empty">
+        <div class="hero-empty-state">
           <div>
-            <h2>先勾选你持有的银行卡</h2>
-            <p>勾选储蓄卡/信用卡后，自动为你筛选专属羊毛，告别无关信息干扰。</p>
+            <h2>定制你的专属持卡雷达</h2>
+            <p>勾选你手上的储蓄卡或信用卡，首页自动过滤无关优惠，只看能领的大毛。</p>
           </div>
-          <button type="button" class="btn-primary-sm" style="padding:0 13px;white-space:nowrap" id="btn-hero-go-wallet">去选卡包 ›</button>
+          <button type="button" class="hero-cta-gold" id="btn-hero-go-wallet">去选卡包 ›</button>
         </div>
       `;
       document.getElementById('btn-hero-go-wallet')?.addEventListener('click', () => switchTab('wallet'));
@@ -401,32 +400,42 @@
     const recDeals = (state.dealsData?.recurring_deals || []).filter((d) => dealMatchesWallet(d) && dealMatchesRegion(d));
 
     const chipsHtml = ownedIds
-      .slice(0, 8)
+      .slice(0, 6)
       .map((id) => {
         const bank = state.bankById[id];
         if (!bank) return '';
         const w = state.wallet[id];
         const t = w.debit && w.credit ? '借+信' : w.credit ? '信' : '储';
         return `
-          <span class="bank-mini-dot-chip">
+          <span class="hero-bank-pill">
             <span class="bank-color-dot" style="background:${escapeHtml(bank.color)}"></span>
             <span>${escapeHtml(bank.short_name)}</span>
-            <span class="bank-mini-type">${t}</span>
+            <span class="hero-bank-type">${t}</span>
           </span>
         `;
       })
       .join('');
-    const moreHtml = ownedIds.length > 8 ? `<span class="bank-mini-dot-chip">+${ownedIds.length - 8}</span>` : '';
+    const moreHtml = ownedIds.length > 6 ? `<span class="hero-bank-pill">+${ownedIds.length - 6}</span>` : '';
 
     el.innerHTML = `
-      <div class="wallet-hero-filled-top">
-        <div class="wallet-hero-stats">
-          为你匹配 <strong class="tabular">${liveDeals.length}</strong> 条实时线报 · <strong class="tabular">${recDeals.length}</strong> 项周期必薅
+      <div class="hero-kpi-grid">
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">匹配实时线报</span>
+          <strong class="hero-kpi-val is-gold tabular">${liveDeals.length}</strong>
         </div>
-        <button type="button" class="text-btn" id="btn-hero-manage-wallet">管理卡包 ›</button>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">周期必薅</span>
+          <strong class="hero-kpi-val tabular">${recDeals.length}</strong>
+        </div>
+        <div class="hero-kpi">
+          <span class="hero-kpi-label">本月回血</span>
+          <strong class="hero-kpi-val is-green tabular">¥${formatYuan(savings.monthTotal)}</strong>
+        </div>
       </div>
-      <div class="wallet-mini-chips">${chipsHtml}${moreHtml}</div>
-      ${savings.monthTotal > 0 ? `<div style="margin-top:8px;font-size:11.5px;color:var(--fresh-fg);font-weight:700">💰 本月已回血 ¥${formatYuan(savings.monthTotal)}（${savings.monthCount} 笔）</div>` : ''}
+      <div class="hero-cards-strip">
+        <div class="hero-bank-dots">${chipsHtml}${moreHtml}</div>
+        <button type="button" class="hero-manage-link" id="btn-hero-manage-wallet">管理卡包 ›</button>
+      </div>
     `;
     document.getElementById('btn-hero-manage-wallet')?.addEventListener('click', () => switchTab('wallet'));
   }
@@ -496,7 +505,7 @@
     });
     document.querySelectorAll('#category-pills .cat-pill').forEach((btn) => {
       const cat = btn.dataset.cat;
-      btn.textContent = `${CATEGORY_LABELS[cat]} (${catCounts[cat] ?? 0})`;
+      btn.textContent = `${CATEGORY_LABELS[cat]} ${catCounts[cat] ?? 0}`;
       btn.classList.toggle('active', state.categoryFilter === cat);
     });
 
@@ -508,15 +517,80 @@
     return all;
   }
 
+  function isMoneyValueHint(hint) {
+    if (!hint) return false;
+    return /[¥￥0-9折元大毛立减省净赚价值]/.test(hint);
+  }
+
+  function renderSpotlight(deals) {
+    const sec = document.getElementById('spotlight-section');
+    const track = document.getElementById('spotlight-track');
+    if (!sec || !track) return;
+
+    const picks = deals
+      .filter((d) => d._isLocalMatch || d._todayLabel || (Number(d.estimated_yuan) || 0) >= 15)
+      .sort((a, b) => {
+        const sA = (a._isLocalMatch ? 40 : 0) + (a._todayLabel ? 30 : 0) + (Number(a.estimated_yuan) || 0);
+        const sB = (b._isLocalMatch ? 40 : 0) + (b._todayLabel ? 30 : 0) + (Number(b.estimated_yuan) || 0);
+        return sB - sA;
+      })
+      .slice(0, 6);
+
+    if (deals.length < 4 || picks.length < 2) {
+      sec.classList.add('hidden');
+      return;
+    }
+
+    sec.classList.remove('hidden');
+    track.innerHTML = picks
+      .map((d) => {
+        const b = state.bankById[(d.banks || [])[0]];
+        const bColor = b?.color || '#EA580C';
+        const bName = b?.short_name || '银行卡';
+        const footLeft = d._isLocalMatch
+          ? `<span class="spot-tag-local">本地 · ${escapeHtml(d.region_label || getRegionDisplayName(d.region))}</span>`
+          : d._todayLabel
+            ? `<span style="color:var(--hot-fg);font-weight:700">${escapeHtml(d._todayLabel.replace(/^[^\u4e00-\u9fa5]+/, ''))}</span>`
+            : `<span>${escapeHtml(d.published_at || d.schedule_label || '推荐')}</span>`;
+        const spotVal = d.value_hint || '限时优惠';
+        const spotValCls = isMoneyValueHint(spotVal) ? '' : 'is-generic';
+        return `
+          <article class="spot-card" style="--bank-color:${escapeHtml(bColor)}" data-jump-deal="${escapeHtml(d.id)}">
+            <div class="spot-top">
+              <span class="bank-tag">
+                <span class="bank-tag-dot" style="background:${escapeHtml(bColor)}"></span>
+                <span>${escapeHtml(bName)}</span>
+              </span>
+              <span class="spot-value ${spotValCls} tabular">${escapeHtml(spotVal)}</span>
+            </div>
+            <h3 class="spot-title">${escapeHtml(d.title)}</h3>
+            <div class="spot-foot">
+              ${footLeft}
+              <span>查看 ›</span>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
   function renderDealCard(deal) {
     const claimedRec = state.claimed[deal.id];
     const isClaimed = Boolean(claimedRec);
+    const primaryBank = state.bankById[(deal.banks || [])[0]];
+    const primaryColor = primaryBank?.color || '#EA580C';
+
     const banksHtml = (deal.banks || [])
       .slice(0, 2)
       .map((id) => {
         const b = state.bankById[id];
         if (!b) return '';
-        return `<span class="bank-tag" style="background:${escapeHtml(b.color)}">${escapeHtml(b.short_name)}</span>`;
+        return `
+          <span class="bank-tag">
+            <span class="bank-tag-dot" style="background:${escapeHtml(b.color)}"></span>
+            <span>${escapeHtml(b.short_name)}</span>
+          </span>
+        `;
       })
       .join('');
 
@@ -525,47 +599,69 @@
 
     let specialBadge = '';
     if (deal._todayLabel) {
-      specialBadge = `<span class="hot-today-pill">${escapeHtml(deal._todayLabel)}</span>`;
-    } else if (!isRecurring && deal.is_new) {
-      specialBadge = '<span class="new-live-pill">新线报</span>';
+      const cleanLabel = deal._todayLabel.replace(/^[^\u4e00-\u9fa5]+/, '');
+      specialBadge = `<span class="hot-today-pill">${escapeHtml(cleanLabel)}</span>`;
     }
 
+    const isRegional = deal.region && deal.region !== 'national';
     let regionBadgeHtml = '';
-    if (deal.region && deal.region !== 'national') {
+    let subMetaText = cardTypeLabel;
+    if (isRegional) {
       const isLocal = state.region !== 'all' && deal.region === state.region;
       const lbl = deal.region_label || getRegionDisplayName(deal.region);
-      regionBadgeHtml = `<span class="region-tag ${isLocal ? 'is-local-match' : ''}">📍 ${isLocal ? '本地·' : ''}${escapeHtml(lbl)}</span>`;
+      regionBadgeHtml = `
+        <span class="region-tag ${isLocal ? 'is-local-match' : ''}">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span>${isLocal ? '本地·' : ''}${escapeHtml(lbl)}</span>
+        </span>
+      `;
     } else if (!isRecurring) {
-      regionBadgeHtml = '<span class="region-tag is-national">全国</span>';
+      subMetaText = `${cardTypeLabel} · 全国`;
     }
+
+    const valText = deal.value_hint || '限时优惠';
+    const valClass = isMoneyValueHint(valText) ? 'is-money' : 'is-generic';
 
     const pathBoxHtml = deal.path
       ? `
         <div class="deal-path-box">
-          <span>入口：${escapeHtml(deal.path)}</span>
-          <button type="button" class="text-btn" data-copy-path="${escapeHtml(deal.path)}">复制</button>
+          <div class="deal-path-text">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+            <span>${escapeHtml(deal.path)}</span>
+          </div>
+          <button type="button" class="copy-path-btn" data-copy-path="${escapeHtml(deal.path)}">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span>复制</span>
+          </button>
         </div>
       `
       : '';
 
+    const newInlineBadge = !isRecurring && deal.is_new ? '<span class="new-live-pill">NEW</span>' : '';
     const metaLeft = isRecurring
       ? `<span>周期必薅 · ${escapeHtml(deal.schedule_label || '')}</span>`
-      : `<span class="tabular">${escapeHtml(deal.published_at || '')}</span><span>·</span><span>${escapeHtml(deal.source || '实时线报')}</span>`;
+      : `${newInlineBadge}<span class="tabular">${escapeHtml(deal.published_at || '')}</span><span>·</span><span>${escapeHtml(deal.source || '实时线报')}</span>`;
 
     const actionLinkHtml = deal.url
-      ? `<a class="deal-link-btn" href="${escapeHtml(deal.url)}" target="_blank" rel="noopener noreferrer">查看线报 ›</a>`
+      ? `<a class="deal-link-btn" href="${escapeHtml(deal.url)}" target="_blank" rel="noopener noreferrer"><span>看原文</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>`
       : '';
 
     return `
-      <article class="deal-card ${deal._todayLabel ? 'is-today-hot' : ''} ${isClaimed ? 'is-claimed' : ''}">
+      <article class="deal-card ${deal._todayLabel ? 'is-today-hot' : ''} ${isClaimed ? 'is-claimed' : ''}" style="--bank-color:${escapeHtml(primaryColor)}" data-deal-card-id="${escapeHtml(deal.id)}">
         <div class="deal-top">
-          <div class="deal-badges">
+          <div class="deal-identity">
             ${banksHtml}
-            <span class="card-type-pill">${escapeHtml(cardTypeLabel)}</span>
+            <span class="deal-sub-meta">${escapeHtml(subMetaText)}</span>
             ${regionBadgeHtml}
             ${specialBadge}
           </div>
-          <span class="value-badge tabular">${escapeHtml(deal.value_hint || '限时优惠')}</span>
+          <span class="value-badge ${valClass} tabular">${escapeHtml(valText)}</span>
         </div>
 
         <h3 class="deal-title">${escapeHtml(deal.title)}</h3>
@@ -597,13 +693,15 @@
     if (chk) chk.checked = state.onlyMyCards && getOwnedCardCount() > 0;
 
     const deals = buildCombinedDealsList();
+    renderSpotlight(deals);
+
     const countEl = document.getElementById('radar-result-count');
     if (countEl) {
       const scope = state.onlyMyCards && getOwnedCardCount() > 0 ? '匹配我的卡 · ' : '全网全部银行 · ';
       countEl.textContent = `${scope}共 ${deals.length} 条羊毛`;
     }
     const tipEl = document.getElementById('radar-today-hint');
-    if (tipEl) tipEl.textContent = `今日周${WEEKDAY_NAMES[bj.weekday]} · 实时与今日专属置顶`;
+    if (tipEl) tipEl.textContent = `周${WEEKDAY_NAMES[bj.weekday]}优先`;
 
     const listEl = document.getElementById('deals-list');
     if (!listEl) return;
@@ -611,8 +709,12 @@
     if (deals.length === 0) {
       listEl.innerHTML = `
         <div class="empty-state">
-          <div class="empty-state-icon">🪪</div>
-          <p>当前筛选条件下暂无对应羊毛，可以切换分类、关闭「仅看我的卡」或在卡包里勾选更多银行卡。</p>
+          <div class="empty-state-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2.8"/><path d="M2 10h20"/>
+            </svg>
+          </div>
+          <p>当前筛选条件下暂无对应羊毛，可以切换分类、关闭「我的卡」或在卡包里勾选更多银行卡。</p>
           <button type="button" class="btn-secondary" id="btn-reset-radar">查看全部羊毛</button>
         </div>
       `;
@@ -640,36 +742,58 @@
     const totalBadge = document.getElementById('wallet-total-badge');
     if (totalBadge) totalBadge.textContent = `${ownedCount} 张卡 · ${ownedBankIds.length} 家`;
 
-    const previewEl = document.getElementById('selected-cards-preview');
-    if (previewEl) {
-      if (ownedBankIds.length === 0) {
-        previewEl.innerHTML = '<span style="font-size:12px;color:var(--text-faint)">暂未选择银行卡，点击下方各行的「储蓄卡 / 信用卡」按钮即可添加</span>';
-      } else {
-        previewEl.innerHTML = ownedBankIds
-          .map((id) => {
-            const b = state.bankById[id];
-            if (!b) return '';
-            const w = state.wallet[id];
-            const t = w.debit && w.credit ? '储+信' : w.credit ? '信用卡' : '储蓄卡';
-            return `
-              <span class="bank-mini-dot-chip">
-                <span class="bank-color-dot" style="background:${escapeHtml(b.color)}"></span>
-                <span>${escapeHtml(b.short_name)}</span>
-                <span class="bank-mini-type">${t}</span>
-              </span>
-            `;
-          })
-          .join('');
-      }
-    }
-
-    // Count deals per bank
+    // Count deals per bank (respecting active region)
     const bankDealCount = {};
     [...(state.dealsData?.live_deals || []), ...(state.dealsData?.recurring_deals || [])].forEach((d) => {
+      if (!dealMatchesRegion(d)) return;
       (d.banks || []).forEach((bId) => {
         bankDealCount[bId] = (bankDealCount[bId] || 0) + 1;
       });
     });
+
+    // Virtual Metallic Bank Card Deck
+    const deckWrap = document.getElementById('wallet-deck-wrap');
+    if (deckWrap) {
+      if (ownedBankIds.length === 0) {
+        deckWrap.innerHTML = '';
+      } else {
+        const cardsHtml = ownedBankIds
+          .map((id, idx) => {
+            const b = state.bankById[id];
+            if (!b) return '';
+            const w = state.wallet[id];
+            const t = w.debit && w.credit ? '储+信' : w.credit ? '信用卡' : '储蓄卡';
+            const cnt = bankDealCount[id] || 0;
+            const binSuffix = String(6210 + ((idx * 37 + id.charCodeAt(0) * 13) % 880)).slice(0, 4);
+            return `
+              <div class="virtual-bank-card" style="--card-c1:${escapeHtml(b.color)}">
+                <div class="vcard-top">
+                  <span class="vcard-bank">${escapeHtml(b.name)}</span>
+                  <span class="vcard-type">${t}</span>
+                </div>
+                <div class="vcard-mid">
+                  <span class="vcard-chip" aria-hidden="true"></span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.7" aria-hidden="true">
+                    <path d="M8.5 14.5A3.5 3.5 0 0 0 8.5 9.5"/><path d="M12 17a7 7 0 0 0 0-10"/><path d="M15.5 19.5a10.5 10.5 0 0 0 0-15"/>
+                  </svg>
+                </div>
+                <div class="vcard-foot">
+                  <span class="vcard-digits tabular">•••• ${binSuffix}</span>
+                  <span class="vcard-deals-cnt tabular">${cnt} 条羊毛</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+        deckWrap.innerHTML = `
+          <div class="wallet-deck-head">
+            <span class="wallet-deck-title">我的数字卡包</span>
+            <span class="wallet-deck-sub">左右滑动查看 · 共 ${ownedCount} 张</span>
+          </div>
+          <div class="wallet-card-deck">${cardsHtml}</div>
+        `;
+      }
+    }
 
     const q = state.bankSearch.trim().toLowerCase();
     const filteredBanks = q
@@ -703,7 +827,7 @@
             return `
               <div class="bank-row ${isOwned ? 'is-owned' : ''}">
                 <div class="bank-row-left">
-                  <div class="bank-avatar" style="background:${escapeHtml(b.color)}">${escapeHtml(initial)}</div>
+                  <div class="bank-avatar" style="background:${escapeHtml(b.color)};--av-color:${escapeHtml(b.color)}">${escapeHtml(initial)}</div>
                   <div class="bank-info">
                     <div class="bank-name-line">
                       <span class="bank-name">${escapeHtml(b.name)}</span>
@@ -745,7 +869,21 @@
     if (mTotal) mTotal.textContent = `¥${formatYuan(savings.monthTotal)}`;
     const cups = Math.floor(savings.monthTotal / 15);
     const cupEl = document.getElementById('savings-cup-badge');
-    if (cupEl) cupEl.textContent = `☕ 约省 ${cups} 杯奶茶`;
+    if (cupEl) cupEl.textContent = `约省 ${cups} 杯奶茶`;
+
+    const remInCup = savings.monthTotal % 15;
+    const pct = Math.min(100, Math.round((remInCup / 15) * 100));
+    const needNext = Math.max(0.1, Number((15 - remInCup).toFixed(2)));
+    const fillEl = document.getElementById('savings-milestone-fill');
+    if (fillEl) fillEl.style.width = `${savings.monthTotal > 0 && remInCup === 0 ? 100 : pct}%`;
+    const mileEl = document.getElementById('savings-milestone-text');
+    if (mileEl) {
+      mileEl.textContent =
+        cups > 0
+          ? `已省下 ${cups} 杯免费奶茶，再薅 ¥${formatYuan(needNext)} 解锁第 ${cups + 1} 杯`
+          : `再薅 ¥${formatYuan(needNext)} 即可解锁本月第 1 杯免费奶茶`;
+    }
+
     const mCnt = document.getElementById('savings-month-count');
     if (mCnt) mCnt.textContent = `${savings.monthCount} 笔`;
     const aTot = document.getElementById('savings-all-total');
@@ -774,7 +912,7 @@
               : scopedRec.some((r) => (r.weekdays || []).includes(d));
           const lbl = d === 'monthly' ? '月度' : `周${WEEKDAY_NAMES[d]}`;
           return `
-            <button type="button" class="day-btn ${isActive ? 'active' : ''}" data-cal-day="${d}">
+            <button type="button" class="day-btn ${isActive ? 'active' : ''} ${isToday ? 'is-today' : ''}" data-cal-day="${d}">
               <span>${lbl}</span>
               ${hasItems || isToday ? `<span class="day-dot" style="opacity:${hasItems ? '1' : '0.35'}"></span>` : '<span style="height:5px"></span>'}
             </button>
@@ -809,7 +947,11 @@
     if (claimedList.length === 0) {
       ledgerEl.innerHTML = `
         <div class="empty-state">
-          <div class="empty-state-icon">🧾</div>
+          <div class="empty-state-icon" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+            </svg>
+          </div>
           <p>还没有打卡记录。薅完羊毛后点卡片右下角「+ 记已薅」，帮你自动统计每月省下的钱！</p>
         </div>
       `;
@@ -818,15 +960,22 @@
 
     ledgerEl.innerHTML = claimedList
       .map((item) => {
-        const bNames = (item.banks || []).map((id) => state.bankById[id]?.short_name || id).join('/');
+        const bList = (item.banks || []).map((id) => state.bankById[id]).filter(Boolean);
+        const firstBank = bList[0];
+        const bColor = firstBank?.color || '#EA580C';
+        const bInit = (firstBank?.short_name || '卡').slice(0, 1);
+        const bNames = bList.map((b) => b.short_name).join('/') || '银行卡';
         return `
           <div class="ledger-row">
             <div class="ledger-row-left">
-              <div class="ledger-title">${escapeHtml(item.title)}</div>
-              <div class="ledger-sub tabular">
-                <span>${escapeHtml(bNames || '银行卡')}</span>
-                <span>·</span>
-                <span>${escapeHtml(item.claimed_at)}</span>
+              <div class="ledger-bank-av" style="background:${escapeHtml(bColor)}">${escapeHtml(bInit)}</div>
+              <div class="ledger-text">
+                <div class="ledger-title">${escapeHtml(item.title)}</div>
+                <div class="ledger-sub tabular">
+                  <span>${escapeHtml(bNames)}</span>
+                  <span>·</span>
+                  <span>${escapeHtml(item.claimed_at)}</span>
+                </div>
               </div>
             </div>
             <div class="ledger-row-right">
@@ -882,7 +1031,7 @@
       btn2.classList.toggle('is-spinning', spinning);
       btn2.disabled = spinning;
       const sp = btn2.querySelector('span');
-      if (sp) sp.textContent = spinning ? '正在同步...' : '同步最新线报';
+      if (sp) sp.textContent = spinning ? '同步中' : '同步';
     }
   }
 
@@ -1041,7 +1190,7 @@
     const radarBtn = document.getElementById('btn-region-radar');
     const radarTxt = document.getElementById('radar-region-text');
     if (radarBtn) radarBtn.classList.toggle('is-active', Boolean(isSet));
-    if (radarTxt) radarTxt.textContent = isSet ? `${rName}+全国` : '设置地区';
+    if (radarTxt) radarTxt.textContent = isSet ? rName : '全国';
 
     const walletVal = document.getElementById('wallet-region-value');
     if (walletVal) {
@@ -1166,7 +1315,7 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.nav));
     });
 
-    document.getElementById('header-status-pill')?.addEventListener('click', () => switchTab('radar'));
+    document.getElementById('header-status-pill')?.addEventListener('click', () => openCloudModal());
     document.getElementById('btn-header-refresh')?.addEventListener('click', () => pullLatestDeals());
     document.getElementById('btn-pull-latest')?.addEventListener('click', () => pullLatestDeals());
     document.getElementById('btn-cloud-crawl')?.addEventListener('click', () => openCloudModal());
@@ -1198,8 +1347,20 @@
       });
     });
 
-    // Delegated Deal Card actions (Claim + Copy App Path) across Tab 1 & Tab 3
+    // Delegated Deal Card actions (Claim + Copy App Path + Spotlight Jump) across Tab 1 & Tab 3
     document.addEventListener('click', (e) => {
+      const jumpCard = e.target.closest('[data-jump-deal]');
+      if (jumpCard) {
+        const id = jumpCard.dataset.jumpDeal;
+        const targetCard = document.querySelector(`#deals-list [data-deal-card-id="${CSS.escape(id)}"]`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetCard.classList.remove('is-highlight-pulse');
+          void targetCard.offsetWidth;
+          targetCard.classList.add('is-highlight-pulse');
+        }
+        return;
+      }
       const claimBtn = e.target.closest('[data-claim-id]');
       if (claimBtn) {
         openClaimModal(claimBtn.dataset.claimId);
