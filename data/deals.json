@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-26 14:36",
-  "update_date": "2026-12-26",
+  "updated_at": "2026-12-27 14:13",
+  "update_date": "2026-12-27",
   "next_update_hint": "每 2 天北京时间 08:30 自动全网巡检更新",
   "status": "success",
   "warnings": [],
   "sources": {
     "realtime_feed": {
       "status": "success",
-      "count": 28,
+      "count": 21,
       "mirror": "http://www.0818tuan.com"
     },
     "news_rss": {
@@ -17,7 +17,7 @@
   },
   "stats": {
     "bank_count": 18,
-    "live_count": 33,
+    "live_count": 27,
     "recurring_count": 23
   },
   "regions": [
@@ -159,13 +159,13 @@
       "hot": false,
       "cities": [
         "福建",
+        "八闽",
         "福州",
         "厦门",
         "泉州",
         "漳州",
         "莆田",
-        "宁德",
-        "龙岩"
+        "宁德"
       ]
     },
     {
@@ -629,9 +629,27 @@
   ],
   "live_deals": [
     {
+      "id": "xb_5fe7f5e266",
+      "title": "易捷加油app200-20（中行xyk）",
+      "summary": "易捷加油app跳转支付宝，中行xyk200-20，光大信用卡200-10，自测",
+      "banks": [
+        "boc"
+      ],
+      "card_type": "both",
+      "category": "travel",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "满200减20",
+      "estimated_yuan": 20.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792702.html",
+      "published_at": "12-27 12:31",
+      "is_new": true
+    },
+    {
       "id": "xb_0e75b8816c",
       "title": "中行白金上月3笔199领30元麦当劳代金券",
-      "summary": "中行APP-我的-我的权益-礼券-商超网购消费达标赠礼11月",
+      "summary": "点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。",
       "banks": [
         "boc"
       ],
@@ -643,7 +661,43 @@
       "estimated_yuan": 30.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792323.html",
-      "published_at": "12-26 00:57",
+      "published_at": "12-27 00:57",
+      "is_new": true
+    },
+    {
+      "id": "xb_20443fd73a",
+      "title": "农行抽15.8微信立减金",
+      "summary": "打开APP-首页 热门活动-小穗邀您体验助手 下拉---小穗邀您体验助手 完成任务 抽立减金 好用荚果",
+      "banks": [
+        "abc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥15.8",
+      "estimated_yuan": 15.8,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792375.html",
+      "published_at": "12-27 09:35",
+      "is_new": true
+    },
+    {
+      "id": "xb_591e8898aa",
+      "title": "工行i豆记得用",
+      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792711.html",
+      "published_at": "12-27 13:59",
       "is_new": true
     },
     {
@@ -661,31 +715,31 @@
       "estimated_yuan": 15.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792385.html",
-      "published_at": "12-26 09:58",
+      "published_at": "12-27 09:58",
       "is_new": true
     },
     {
-      "id": "xb_20443fd73a",
-      "title": "农行抽15.8微信立减金",
-      "summary": "点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。",
+      "id": "xb_d174a93cea",
+      "title": "闲鱼转账交行立减，多次，不清楚规则，不是每个人都有，自测",
+      "summary": "闲鱼交行转账，不同sm，多次，",
       "banks": [
-        "abc"
+        "bocom"
       ],
       "card_type": "both",
-      "category": "points",
+      "category": "lijian",
       "region": "national",
       "region_label": "全国通用",
-      "value_hint": "约 ¥15.8",
-      "estimated_yuan": 15.8,
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
       "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792375.html",
-      "published_at": "12-26 09:35",
+      "url": "http://www.0818tuan.com/xbhd/2792578.html",
+      "published_at": "12-26 21:58",
       "is_new": true
     },
     {
       "id": "xb_41458073e5",
       "title": "建行生活大毛",
-      "summary": "点开原文查看最新活动路径（对应 App：建行生活 / 中国建设银行），名额有限先到先得。",
+      "summary": "热门活动下划。具体看图",
       "banks": [
         "ccb"
       ],
@@ -697,13 +751,31 @@
       "estimated_yuan": 15.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792314.html",
-      "published_at": "12-26 00:21",
+      "published_at": "12-27 00:21",
       "is_new": true
     },
     {
-      "id": "xb_3663652111",
-      "title": "工银e生活 app 签到刷卡金",
-      "summary": "如图",
+      "id": "xb_f07fc9b2f9",
+      "title": "光大阳光值抽奖可以试试，中了3.8",
+      "summary": "点开原文查看最新活动路径（对应 App：阳光惠生活），名额有限先到先得。",
+      "banks": [
+        "ceb"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792613.html",
+      "published_at": "12-27 00:13",
+      "is_new": true
+    },
+    {
+      "id": "xb_c21385bb8e",
+      "title": "工行 便民刷卡金使用",
+      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
       "banks": [
         "icbc"
       ],
@@ -714,14 +786,14 @@
       "value_hint": "限时优惠",
       "estimated_yuan": 5.0,
       "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792459.html",
-      "published_at": "12-26 13:19",
+      "url": "http://www.0818tuan.com/xbhd/2792489.html",
+      "published_at": "12-26 15:18",
       "is_new": true
     },
     {
       "id": "xb_c694507ad8",
       "title": "京东金融还款信用卡或白条农行储蓄卡2000立减2-50农行储",
-      "summary": "京东金融还款信用卡或白条 农行储蓄卡2000立减2-50 农行储蓄卡5000立减5-100 可以先领还款額渡再去还 自己会咔余額的 能减50-100",
+      "summary": "点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。",
       "banks": [
         "abc"
       ],
@@ -733,7 +805,7 @@
       "estimated_yuan": 9.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792328.html",
-      "published_at": "12-26 01:33",
+      "published_at": "12-27 01:33",
       "is_new": true
     },
     {
@@ -751,279 +823,25 @@
       "estimated_yuan": 5.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792354.html",
-      "published_at": "12-26 08:16",
+      "published_at": "12-27 08:16",
       "is_new": true
     },
     {
       "id": "xb_7e59320b6c",
       "title": "【邮储银行】戳，有机会领取10元权益红包。先到先得。详询95",
-      "summary": "【邮储银行】戳 ，有机会领取10元权益红包。先到先得。详询95580，拒收请回复R 上海分行去吧",
+      "summary": "点开原文查看最新活动路径（对应 App：邮储信用卡 / 邮储银行），名额有限先到先得。",
       "banks": [
         "psbc"
       ],
       "card_type": "both",
       "category": "lijian",
-      "region": "shanghai",
-      "region_label": "上海",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "约 ¥10",
       "estimated_yuan": 10.0,
       "source": "实时线报",
       "url": "http://www.0818tuan.com/xbhd/2792182.html",
-      "published_at": "12-25 18:45",
-      "is_new": true
-    },
-    {
-      "id": "xb_368a4b35df",
-      "title": "速度!农行信用卡20大毛",
-      "summary": "拼多多500返20。携程500返20 领取5分钟后使用 码子套不了吧 买什么 怎么套 注意 礼品卡不算程支付 以前吃过亏",
-      "banks": [
-        "abc"
-      ],
-      "card_type": "credit",
-      "category": "lijian",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥20",
-      "estimated_yuan": 20.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791918.html",
-      "published_at": "12-26 10:33",
-      "is_new": true
-    },
-    {
-      "id": "xb_e907a4be14",
-      "title": "1️⃣交行app搜索财富升级礼页面有几个浏览抽奖还有点评礼1",
-      "summary": "1️⃣交行app搜索财富升级礼 页面有几个浏览抽奖 还有点评礼100立减金 买入确认后可领立减金 尽量买入高门槛的，连同低门槛的奖励可以一起领 ‼️需要持有30天后才能赎回，跟数币理财一样 - 2️⃣交行app搜索数币理财 进去买...",
-      "banks": [
-        "bocom"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥100",
-      "estimated_yuan": 80.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792333.html",
-      "published_at": "12-26 02:27",
-      "is_new": true
-    },
-    {
-      "id": "xb_4746dd7d71",
-      "title": "交行深圳客户，最多5次减1.99乘坐公交地铁优惠，一天一次，",
-      "summary": "交行深圳客户，最多5次减1.99乘坐公交地铁优惠，一天一次，有实际需求的可以关注一下 扫码可以跳转云闪付关注数量",
-      "banks": [
-        "bocom"
-      ],
-      "card_type": "both",
-      "category": "travel",
-      "region": "guangdong",
-      "region_label": "广东·深圳",
-      "value_hint": "立减 ¥9.95",
-      "estimated_yuan": 9.9,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792148.html",
-      "published_at": "12-25 17:27",
-      "is_new": true
-    },
-    {
-      "id": "xb_f5aba7ac8d",
-      "title": "工行1元通用",
-      "summary": "工行1元通用 4",
-      "banks": [
-        "icbc"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥1",
-      "estimated_yuan": 1.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792364.html",
-      "published_at": "12-26 09:06",
-      "is_new": true
-    },
-    {
-      "id": "xb_dc4eb54b8b",
-      "title": "工行抽i豆有水!",
-      "summary": "工银e生活app，抽88888豆 亏了 找不到入口了",
-      "banks": [
-        "icbc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "抽积分/红包",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792309.html",
-      "published_at": "12-26 00:12",
-      "is_new": true
-    },
-    {
-      "id": "xb_c5d635837d",
-      "title": "邮储数币自动发了10-1通用红包有开通邮储数币的自己看看",
-      "summary": "点开原文查看最新活动路径（对应 App：邮储信用卡 / 邮储银行 / 数字人民币 App），名额有限先到先得。",
-      "banks": [
-        "psbc",
-        "ecny"
-      ],
-      "card_type": "debit",
-      "category": "lijian",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "满10减1",
-      "estimated_yuan": 1.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792287.html",
-      "published_at": "12-25 23:04",
-      "is_new": true
-    },
-    {
-      "id": "xb_218e1d66a9",
-      "title": "支付宝中行转账立减金",
-      "summary": "中行转账立减3元",
-      "banks": [
-        "boc"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥3",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792202.html",
-      "published_at": "12-25 19:31",
-      "is_new": true
-    },
-    {
-      "id": "xb_928e93971d",
-      "title": "这轮工行八闽每场放红包都是延迟的，要多试试",
-      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
-      "banks": [
-        "icbc"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "region": "fujian",
-      "region_label": "福建·八闽",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792201.html",
-      "published_at": "12-25 19:26",
-      "is_new": true
-    },
-    {
-      "id": "xb_fae0e3a087",
-      "title": "工行任务中心抽i豆看脸",
-      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
-      "banks": [
-        "icbc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "抽积分/红包",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792196.html",
-      "published_at": "12-25 19:12",
-      "is_new": true
-    },
-    {
-      "id": "xb_e3e7f1e29d",
-      "title": "中行抽签有礼，刚中1立减",
-      "summary": "点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。",
-      "banks": [
-        "boc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥1",
-      "estimated_yuan": 1.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792214.html",
-      "published_at": "12-25 19:52",
-      "is_new": true
-    },
-    {
-      "id": "xb_1dd812fe12",
-      "title": "民生App-搜:非凡礼遇现在有6积点换3元",
-      "summary": "点开原文查看最新活动路径（对应 App：全民生活 / 云闪付 App），名额有限先到先得。",
-      "banks": [
-        "cmbc",
-        "unionpay"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥3",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792152.html",
-      "published_at": "12-25 17:37",
-      "is_new": true
-    },
-    {
-      "id": "xb_9f0b15c910",
-      "title": "支付宝积分99兑换中国银行立减金3元，又刷新了，没搞的去搞",
-      "summary": "点开原文查看最新活动路径（对应 App：缤纷生活 / 中国银行），名额有限先到先得。",
-      "banks": [
-        "boc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥3",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792133.html",
-      "published_at": "12-25 16:50",
-      "is_new": true
-    },
-    {
-      "id": "xb_91b74635c4",
-      "title": "云闪付积点抽奖，可以抽多次，玩赚中心横幅进去，点这个惊喜大红",
-      "summary": "云闪付积点抽奖，可以抽多次，首页横幅进去，点这个轮播的惊喜大红包，一堆0.9红包 另外两个基点活动都是坑积点的，玩这个就好了 这几天冷一下都懒了，今天薅毛时间都不足一小时",
-      "banks": [
-        "unionpay"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "约 ¥0.9",
-      "estimated_yuan": 0.9,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2792130.html",
-      "published_at": "12-25 16:44",
-      "is_new": true
-    },
-    {
-      "id": "xb_d2e12d6435",
-      "title": "安徽工银e生活小程序8.8买15立减金",
-      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
-      "banks": [
-        "icbc"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "region": "anhui",
-      "region_label": "安徽",
-      "value_hint": "约 ¥15",
-      "estimated_yuan": 15.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791855.html",
-      "published_at": "12-26 09:10",
+      "published_at": "12-26 18:45",
       "is_new": true
     },
     {
@@ -1045,80 +863,8 @@
       "is_new": true
     },
     {
-      "id": "xb_048f2969c2",
-      "title": "山东农行8元大毛",
-      "summary": "点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。",
-      "banks": [
-        "abc"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "region": "shandong",
-      "region_label": "山东",
-      "value_hint": "约 ¥8",
-      "estimated_yuan": 8.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791836.html",
-      "published_at": "12-26 08:20",
-      "is_new": true
-    },
-    {
-      "id": "xb_52017f705e",
-      "title": "湖北农行立减金6.66",
-      "summary": "点开原文查看最新活动路径（对应 App：中国农业银行），名额有限先到先得。",
-      "banks": [
-        "abc"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "region": "hubei",
-      "region_label": "湖北",
-      "value_hint": "约 ¥6.66",
-      "estimated_yuan": 6.7,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791765.html",
-      "published_at": "12-26 00:04",
-      "is_new": true
-    },
-    {
-      "id": "xb_2ea9f9f75b",
-      "title": "农行的3倍积分有没搞头？",
-      "summary": "【中国农业银行】即日起至12月31日，戳（ 5gd.cn/5kE9wd ）领券后，12月31日前使用名下农行信用卡在微信等线上渠道人民币单笔消费满五千元享3倍积分加赠（不参与卡种除外），最高10万积分，数量有限，详见官网或详询40...",
-      "banks": [
-        "abc"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "抽积分/红包",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791851.html",
-      "published_at": "12-26 09:06",
-      "is_new": true
-    },
-    {
-      "id": "xb_73a298d472",
-      "title": "招行抽奖",
-      "summary": "点开原文查看最新活动路径（对应 App：掌上生活 / 招商银行），名额有限先到先得。",
-      "banks": [
-        "cmb"
-      ],
-      "card_type": "both",
-      "category": "points",
-      "region": "national",
-      "region_label": "全国通用",
-      "value_hint": "抽积分/红包",
-      "estimated_yuan": 3.0,
-      "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791819.html",
-      "published_at": "12-26 06:47",
-      "is_new": true
-    },
-    {
-      "id": "xb_2aded0a5b6",
-      "title": "工行1立减金，多微多得",
+      "id": "xb_f5aba7ac8d",
+      "title": "工行1元通用",
       "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
       "banks": [
         "icbc"
@@ -1130,8 +876,189 @@
       "value_hint": "约 ¥1",
       "estimated_yuan": 1.0,
       "source": "实时线报",
-      "url": "http://www.0818tuan.com/xbhd/2791849.html",
-      "published_at": "12-26 09:05",
+      "url": "http://www.0818tuan.com/xbhd/2792364.html",
+      "published_at": "12-27 09:06",
+      "is_new": true
+    },
+    {
+      "id": "xb_e907a4be14",
+      "title": "1️⃣交行app搜索财富升级礼页面有几个浏览抽奖还有点评礼1",
+      "summary": "1️⃣交行app搜索财富升级礼 页面有几个浏览抽奖 还有点评礼100立减金 买入确认后可领立减金 尽量买入高门槛的，连同低门槛的奖励可以一起领 ‼️需要持有30天后才能赎回，跟数币理财一样 - 2️⃣交行app搜索数币理财 进去买...",
+      "banks": [
+        "bocom"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥100",
+      "estimated_yuan": 80.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792333.html",
+      "published_at": "12-27 02:27",
+      "is_new": true
+    },
+    {
+      "id": "xb_dc4eb54b8b",
+      "title": "工行抽i豆有水!",
+      "summary": "工银e生活app，抽88888豆 亏了 找不到入口了",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792309.html",
+      "published_at": "12-27 00:12",
+      "is_new": true
+    },
+    {
+      "id": "xb_c5d635837d",
+      "title": "邮储数币自动发了10-1通用红包有开通邮储数币的自己看看",
+      "summary": "点开原文查看最新活动路径（对应 App：邮储信用卡 / 邮储银行 / 数字人民币 App），名额有限先到先得。",
+      "banks": [
+        "psbc",
+        "ecny"
+      ],
+      "card_type": "debit",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "满10减1",
+      "estimated_yuan": 1.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792287.html",
+      "published_at": "12-26 23:04",
+      "is_new": true
+    },
+    {
+      "id": "xb_218e1d66a9",
+      "title": "支付宝中行转账立减金",
+      "summary": "中行转账立减3元",
+      "banks": [
+        "boc"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "约 ¥3",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792202.html",
+      "published_at": "12-26 19:31",
+      "is_new": true
+    },
+    {
+      "id": "xb_928e93971d",
+      "title": "这轮工行八闽每场放红包都是延迟的，要多试试",
+      "summary": "点开原文查看最新活动路径（对应 App：工银e生活 / 中国工商银行），名额有限先到先得。",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "fujian",
+      "region_label": "福建·八闽",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792201.html",
+      "published_at": "12-26 19:26",
+      "is_new": true
+    },
+    {
+      "id": "xb_fae0e3a087",
+      "title": "工行任务中心抽i豆看脸",
+      "summary": "2026实况年鉴分享有礼。看不见就查看更多。2中1,100豆。",
+      "banks": [
+        "icbc"
+      ],
+      "card_type": "both",
+      "category": "points",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "抽积分/红包",
+      "estimated_yuan": 3.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792196.html",
+      "published_at": "12-26 19:12",
+      "is_new": true
+    },
+    {
+      "id": "xb_1c0fcdc982",
+      "title": "农行立减金",
+      "summary": "农行APP-切换中山城市专区 -惠享香山-特邀专.区 -农情掌银爱心 可抽十次 我非中山广东其他地区可抽 ，中 5 立减金 自测 妖兽 这个是红包，中了领取去微信拆，非立减金",
+      "banks": [
+        "abc"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "guangdong",
+      "region_label": "广东",
+      "value_hint": "约 ¥5",
+      "estimated_yuan": 5.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792059.html",
+      "published_at": "12-26 14:31",
+      "is_new": true
+    },
+    {
+      "id": "xb_efdac9469f",
+      "title": "2027最红星期五升级 注意规则",
+      "summary": "点开原文查看最新活动路径（对应 App：买单吧 / 交通银行），名额有限先到先得。",
+      "banks": [
+        "bocom"
+      ],
+      "card_type": "credit",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "实时线报",
+      "url": "http://www.0818tuan.com/xbhd/2792031.html",
+      "published_at": "12-27 13:51",
+      "is_new": true
+    },
+    {
+      "id": "gn_91bbd4ae18",
+      "title": "宜春2027年元旦消费券发放平台公示，建行宜春市分行和抖音拟入选",
+      "summary": "来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
+      "banks": [
+        "ccb"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "jiangxi",
+      "region_label": "江西·宜春",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "凤凰网",
+      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTFA0RXdfcWJ5cmN3QTFlSW9NWWhpR3pVazMydHp5WGdnRURrc0ZfdXVGLUtoUkNJRlF5TDlHTUlGaHExM3NkeU9mQkFuRFo?oc=5",
+      "published_at": "12-26",
+      "is_new": true
+    },
+    {
+      "id": "gn_6373e5cda0",
+      "title": "惠民冰雪，银联助力！中国银联云闪付上线冰雪消费券惠及千家万户",
+      "summary": "来源：搜狐网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
+      "banks": [
+        "unionpay"
+      ],
+      "card_type": "both",
+      "category": "lijian",
+      "region": "national",
+      "region_label": "全国通用",
+      "value_hint": "限时优惠",
+      "estimated_yuan": 5.0,
+      "source": "搜狐网",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNR1cxT0NJR2dCc25INXlMOE9landiUDlRTDltcHcxRlp6LVFQR0plb2ViUUdMcTRXSUYyREh5VktLSnMyTkFwejRuazZMUXVSbDdOd1I0SThBamtqSFFjXzRJUVJzQ2dVSm9FZ09RLWwzcXF1aFN4SHFhd1puZGVjcVNGVGs5T1pSQVNpSA?oc=5",
+      "published_at": "12-26",
       "is_new": true
     },
     {
@@ -1171,57 +1098,21 @@
       "is_new": true
     },
     {
-      "id": "gn_9a8200cf83",
-      "title": "来瀑乡安顺，票根换好礼！云闪付传发票领消费券，住宿餐饮8折最高减100",
-      "summary": "来源：腾讯新闻 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
-      "banks": [
-        "unionpay"
-      ],
-      "card_type": "both",
-      "category": "dining",
-      "region": "guizhou",
-      "region_label": "贵州·安顺",
-      "value_hint": "最高减 ¥100",
-      "estimated_yuan": 50.0,
-      "source": "腾讯新闻",
-      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBxUUtRem5JYjl4TUlGUWt5V0xOMXMtdzU4LXhhSExPN3dsbjluS254ZHpKRy1pZ292MVEwYUFib2hjN2lhazVPcUxZMG9DdU9PTEtLY2Fn?oc=5",
-      "published_at": "12-07",
-      "is_new": false
-    },
-    {
-      "id": "gn_28edf8ff31",
-      "title": "成都7大消费券今日发放！支付宝、云闪付、小程序…多平台可领",
+      "id": "gn_61238438b1",
+      "title": "跨年消费省更多！平安银行信用卡“全民消费券”正式上线",
       "summary": "来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
       "banks": [
-        "unionpay"
+        "pingan"
       ],
-      "card_type": "both",
+      "card_type": "credit",
       "category": "lijian",
-      "region": "sichuan",
-      "region_label": "四川·成都",
+      "region": "national",
+      "region_label": "全国通用",
       "value_hint": "限时优惠",
       "estimated_yuan": 5.0,
       "source": "凤凰网",
-      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9PQ196OU80SHJySmU5NS1TUGdiMktQRHY1QW5acWotNUFhUm9kbzRQU0Q1b0lla3M4c19RLVNHMXBCdDJjcUFURE1oYVg?oc=5",
-      "published_at": "12-18",
-      "is_new": false
-    },
-    {
-      "id": "gn_0dd79ed09b",
-      "title": "2027广东消费券领取平台汇总（云闪付+美团+抖音+同程+猫眼等等）",
-      "summary": "来源：凤凰网 · 近期公开银行消费立减与促销资讯，点击查看活动细则与参与方式。",
-      "banks": [
-        "unionpay"
-      ],
-      "card_type": "both",
-      "category": "lijian",
-      "region": "guangdong",
-      "region_label": "广东",
-      "value_hint": "限时优惠",
-      "estimated_yuan": 5.0,
-      "source": "凤凰网",
-      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE1aeXprSFFRRHVsR3pFVE9UV1NsVkxKZ3Zod3Y2VXMzOXVLQm9DV3pKM3Vhc3ZMemhtaVRUdHFlN3FxcVJIcWFibDZSenM?oc=5",
-      "published_at": "12-16",
+      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE1HcVhRT0piODVkYTdwVEstczFVai1FaE9uNVlQZk53QmN1WGlFcnhxMXFSaG1kWmFzQXZvcXNtV19sNU1PYTJSRm9Gcm4?oc=5",
+      "published_at": "12-22",
       "is_new": false
     }
   ],
